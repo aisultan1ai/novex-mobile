@@ -21,13 +21,16 @@ expo-env.d.ts
 # Metro
 .metro-health-check*
 
-# debug
+# debug / logs
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+*.log
 
-# macOS
+# OS
 .DS_Store
+Thumbs.db
+desktop.ini
 *.pem
 
 # local env files
@@ -40,6 +43,14 @@ yarn-error.*
 /ios
 /android
 
+# IDE / editors
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+
 # local tooling
 .claude/
 coverage/
+skills-lock.json
