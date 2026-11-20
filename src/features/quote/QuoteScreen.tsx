@@ -1,11 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'expo-router';
-import { FileText, Package } from 'lucide-react-native';
+import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { FileText, History, Package } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useController, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { HERO_OVERLAP, HomeHero } from '@/features/home/HomeHero';
+import { useLocale } from '@/i18n/useLocale';
+import { cityLabel } from '@/lib/cities';
 import { fieldError, onInvalidForm } from '@/lib/forms';
 import { haptics } from '@/lib/haptics';
 import {
@@ -15,13 +19,15 @@ import {
   Screen,
   Sheet,
   Text,
+  radii,
   screenPadding,
+  shadows,
   sizes,
   spacing,
+  useColors,
   useScreenInsets,
 } from '@/ui';
 
-import { HomeHeader } from './components/HomeHeader';
 import { ParcelFields } from './components/ParcelFields';
 import { RouteCard } from './components/RouteCard';
 import { SizePresets } from './components/SizePresets';
@@ -34,27 +40,35 @@ import {
   type QuoteFormValues,
   type ShipmentType,
 } from './quoteForm';
+import { useRecentRoutes } from './recentRoutes';
 import { useCalculateQuote } from './useQuote';
 
 /**
- * Главный экран — расчёт стоимости (DESIGN-TZ 6.3). Доступен гостю: вход понадобится только на «Оформить».
+ * Главная (DESIGN.md). Доступна гостю: вход понадобится только на «Оформить».
  *
- *   Screen (вкладка; футер «Рассчитать» над таб-баром)
- *   ├── HomeHeader ─ аватар, «Привет, {имя}», колокольчик
- *   ├── largeTitle «Куда отправим / посылку?»
- *   ├── RouteCard ─ коды городов, «Откуда» / «Куда», кнопка «поменять»
- *   ├── «Что отправляете» ─ чипы Посылка / Документы
- *   ├── «Размер» + «Как измерить» ─ SizePresets S / M / L (только посылка)
- *   ├── ParcelFields ─ вес и места (+ свои габариты)
- *   └── RequestError
+ *   ScrollView
+ *   ├── HomeHero (navy) ─ «novex.», приветствие, активная посылка со шкалой этапов, «Отследить»
+ *   └── лист «Новая отправка» (наезжает на шапку)
+ *       ├── RouteCard ─ коды городов, «Откуда» / «Куда», кнопка «поменять»
+ *       ├── недавние маршруты ─ чипы, подставляют оба города
+ *       ├── «Что отправляете» ─ Посылка / Документы
+ *       ├── «Размер» + «Как измерить» ─ S / M / L (только посылка)
+ *       ├── ParcelFields ─ вес и места (+ свои габариты)
+ *       └── RequestError
+ *   footer: «Рассчитать» над таб-баром
  *
- * «Груз» из макета не показываем: бэкенд принимает только parcel и document.
+ * «Груз» не показываем: бэкенд принимает только parcel и document.
  */
 export function QuoteScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const colors = useColors();
+  const locale = useLocale();
+  const focused = useIsFocused();
   const saved = useQuoteDraft((s) => s.form);
   const save = useQuoteDraft((s) => s.save);
+  const recentRoutes = useRecentRoutes((s) => s.routes);
+  const rememberRoute = useRecentRoutes((s) => s.remember);
   const calc = useCalculateQuote();
   const [customDims, setCustomDims] = useState(false);
   const [measureOpen, setMeasureOpen] = useState(false);
@@ -83,6 +97,7 @@ export function QuoteScreen() {
 
   const submit = form.handleSubmit(async (values) => {
     save(values);
+    rememberRoute({ from: values.fromCity, to: values.toCity });
     try {
       const data = await calc.mutateAsync(toQuoteRequest(values));
       router.push({
@@ -102,9 +117,16 @@ export function QuoteScreen() {
     { value: 'document', label: t('quote.document'), icon: FileText },
   ];
 
+  // Чипы — только маршруты, отличные от уже выбранного.
+  const routeChips = recentRoutes.filter(
+    (r) => r.from !== from.field.value || r.to !== to.field.value,
+  );
+
   return (
     <Screen
       withTabBar
+      padded={false}
+      edges={[]}
       footer={
         <View style={styles.footer}>
           <Button
@@ -115,101 +137,128 @@ export function QuoteScreen() {
         </View>
       }
     >
-      <QuoteContent>
-        <HomeHeader />
-        <View style={styles.title}>
-          <Text variant="largeTitle" accessibilityRole="header">
+      {focused ? <StatusBar style="light" /> : null}
+      <HomeScroll>
+        <HomeHero />
+
+        <View
+          style={[styles.sheet, { backgroundColor: colors.background, boxShadow: shadows.sheet }]}
+        >
+          <Text variant="title" accessibilityRole="header">
             {t('quote.title')}
           </Text>
-          <Text tone="muted" style={styles.subtitle}>
-            {t('quote.subtitle')}
-          </Text>
-        </View>
 
-        <RouteCard
-          from={from.field.value}
-          to={to.field.value}
-          onChangeFrom={(v) => setValue('fromCity', v, changeOpts())}
-          onChangeTo={(v) => setValue('toCity', v, changeOpts())}
-          onSwap={() => {
-            const { fromCity, toCity } = getValues();
-            setValue('fromCity', toCity, changeOpts());
-            setValue('toCity', fromCity, changeOpts());
-          }}
-          fromError={fieldError(t, from.fieldState.error)}
-          toError={fieldError(t, to.fieldState.error)}
-        />
-
-        <View style={styles.section}>
-          <Text variant="section" accessibilityRole="header">
-            {t('quote.what')}
-          </Text>
-          <View style={styles.kinds} accessibilityRole="radiogroup">
-            {kinds.map((k) => (
-              <Chip
-                key={k.value}
-                variant="outline"
-                stretch={Platform.OS !== 'android'}
-                height={46}
-                icon={k.icon}
-                label={k.label}
-                selected={shipmentType === k.value}
-                onPress={() => {
-                  if (shipmentType === k.value) return;
-                  haptics.select();
-                  setValue('shipmentType', k.value, changeOpts());
-                }}
-              />
-            ))}
-          </View>
-        </View>
-
-        {isParcel ? (
-          <View style={styles.section}>
-            <View style={styles.sectionHead}>
-              <Text variant="section" accessibilityRole="header">
-                {t('quote.size')}
-              </Text>
-              <Pressable
-                onPress={() => setMeasureOpen(true)}
-                accessibilityRole="button"
-                hitSlop={spacing.sm}
-              >
-                <Text variant="label" tone="muted" style={styles.link}>
-                  {t('quote.howToMeasure')}
-                </Text>
-              </Pressable>
-            </View>
-            <SizePresets
-              value={preset}
-              onSelect={(name) => {
-                const p = SIZE_PRESETS[name];
-                setCustomDims(false);
-                setValue('weightKg', p.weightKg, changeOpts());
-                setValue('widthCm', p.widthCm, changeOpts());
-                setValue('heightCm', p.heightCm, changeOpts());
-                setValue('depthCm', p.depthCm, changeOpts());
+          <View style={styles.routeGroup}>
+            <RouteCard
+              from={from.field.value}
+              to={to.field.value}
+              onChangeFrom={(v) => setValue('fromCity', v, changeOpts())}
+              onChangeTo={(v) => setValue('toCity', v, changeOpts())}
+              onSwap={() => {
+                const { fromCity, toCity } = getValues();
+                setValue('fromCity', toCity, changeOpts());
+                setValue('toCity', fromCity, changeOpts());
               }}
+              fromError={fieldError(t, from.fieldState.error)}
+              toError={fieldError(t, to.fieldState.error)}
             />
-            {preset ? (
-              <Pressable
-                onPress={() => setCustomDims(true)}
-                accessibilityRole="button"
-                hitSlop={spacing.sm}
-                style={styles.customLink}
+
+            {routeChips.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.recent}
+                style={styles.recentScroll}
+                accessibilityLabel={t('quote.recentRoutes')}
               >
-                <Text variant="label" tone="muted" style={styles.link}>
-                  {t('quote.customSize')}
-                </Text>
-              </Pressable>
+                {routeChips.map((r) => (
+                  <Chip
+                    key={`${r.from}-${r.to}`}
+                    height={36}
+                    icon={History}
+                    label={`${cityLabel(r.from, locale)} → ${cityLabel(r.to, locale)}`}
+                    onPress={() => {
+                      haptics.select();
+                      setValue('fromCity', r.from, changeOpts());
+                      setValue('toCity', r.to, changeOpts());
+                    }}
+                  />
+                ))}
+              </ScrollView>
             ) : null}
           </View>
-        ) : null}
 
-        <ParcelFields form={form} showDims={isParcel && preset === null} />
+          <View style={styles.section}>
+            <Text variant="section" accessibilityRole="header">
+              {t('quote.what')}
+            </Text>
+            <View style={styles.kinds} accessibilityRole="radiogroup">
+              {kinds.map((k) => (
+                <Chip
+                  key={k.value}
+                  variant="outline"
+                  stretch
+                  height={46}
+                  icon={k.icon}
+                  label={k.label}
+                  selected={shipmentType === k.value}
+                  onPress={() => {
+                    if (shipmentType === k.value) return;
+                    haptics.select();
+                    setValue('shipmentType', k.value, changeOpts());
+                  }}
+                />
+              ))}
+            </View>
+          </View>
 
-        <RequestError error={calc.error} />
-      </QuoteContent>
+          {isParcel ? (
+            <View style={styles.section}>
+              <View style={styles.sectionHead}>
+                <Text variant="section" accessibilityRole="header">
+                  {t('quote.size')}
+                </Text>
+                <Pressable
+                  onPress={() => setMeasureOpen(true)}
+                  accessibilityRole="button"
+                  hitSlop={spacing.sm}
+                >
+                  <Text variant="label" style={[styles.link, { color: colors.link }]}>
+                    {t('quote.howToMeasure')}
+                  </Text>
+                </Pressable>
+              </View>
+              <SizePresets
+                value={preset}
+                onSelect={(name) => {
+                  const p = SIZE_PRESETS[name];
+                  setCustomDims(false);
+                  setValue('weightKg', p.weightKg, changeOpts());
+                  setValue('widthCm', p.widthCm, changeOpts());
+                  setValue('heightCm', p.heightCm, changeOpts());
+                  setValue('depthCm', p.depthCm, changeOpts());
+                }}
+              />
+              {preset ? (
+                <Pressable
+                  onPress={() => setCustomDims(true)}
+                  accessibilityRole="button"
+                  hitSlop={spacing.sm}
+                  style={styles.customLink}
+                >
+                  <Text variant="label" style={[styles.link, { color: colors.link }]}>
+                    {t('quote.customSize')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
+          <ParcelFields form={form} showDims={isParcel && preset === null} />
+
+          <RequestError error={calc.error} />
+        </View>
+      </HomeScroll>
 
       <Sheet
         visible={measureOpen}
@@ -225,11 +274,11 @@ export function QuoteScreen() {
 }
 
 /** Прокрутка с отступом снизу под кнопку и таб-бар. */
-function QuoteContent({ children }: { children: ReactNode }) {
+function HomeScroll({ children }: { children: ReactNode }) {
   const insets = useScreenInsets();
   return (
     <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}
+      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.md }}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       showsVerticalScrollIndicator={false}
@@ -240,13 +289,21 @@ function QuoteContent({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.lg, paddingTop: spacing.xs },
-  title: { marginTop: -spacing.xxs },
-  subtitle: { marginTop: spacing.xs },
+  sheet: {
+    marginTop: -HERO_OVERLAP,
+    borderTopLeftRadius: radii.sheet - 4,
+    borderTopRightRadius: radii.sheet - 4,
+    paddingHorizontal: screenPadding,
+    paddingTop: spacing.lg,
+    gap: spacing.lg,
+  },
+  routeGroup: { gap: spacing.sm },
+  recentScroll: { marginHorizontal: -screenPadding },
+  recent: { gap: spacing.xs, paddingHorizontal: screenPadding },
   section: { gap: spacing.sm },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   kinds: { flexDirection: 'row', gap: spacing.xs },
-  link: { fontSize: 14, textDecorationLine: 'none' },
+  link: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
   customLink: {
     alignSelf: 'flex-start',
     minHeight: sizes.hitTarget - 16,

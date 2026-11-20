@@ -1,6 +1,6 @@
 import { Controller, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fieldError } from '@/lib/forms';
 import { TextField, spacing } from '@/ui';
@@ -9,8 +9,8 @@ import type { QuoteFormValues } from '../quoteForm';
 
 type NumericField = 'weightKg' | 'quantity' | 'widthCm' | 'heightCm' | 'depthCm';
 
-// iOS — серые плашки «подпись слева, значение справа»; Android — M3 outlined (DESIGN-TZ 6.3, 8).
-const VARIANT = Platform.OS === 'android' ? 'outlined' : 'filled';
+// Серые плашки «подпись слева, значение справа» — одинаково на iOS и Android (DESIGN.md).
+const VARIANT = 'filled';
 
 /** Вес и места; свои габариты — по запросу или если размер не из S/M/L. */
 export function ParcelFields({

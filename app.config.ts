@@ -54,6 +54,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         dark: { backgroundColor: '#0E1826' },
       },
     ],
+    // Чек об оплате: фото с камеры или из галереи (ТЗ 6.4.6). Тексты — для системного запроса доступа.
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Novex прикрепит фото чека об оплате к вашему заказу.',
+        cameraPermission: 'Novex сфотографирует чек об оплате для вашего заказа.',
+        microphonePermission: false,
+      },
+    ],
     '@sentry/react-native',
   ],
   experiments: {

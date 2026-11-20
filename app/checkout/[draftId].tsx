@@ -1,9 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { CheckoutScreen } from '@/features/checkout/CheckoutScreen';
 
-import { ComingSoon } from '@/features/placeholder/ComingSoon';
-
-// Шаги оформления и оплата — этап 2. Сюда ведёт «Оформить» после выбора тарифа (и входа).
-export default function CheckoutScreen() {
-  const { t } = useTranslation();
-  return <ComingSoon title={t('checkout.title')} />;
-}
+// Оформление заказа: отправитель → получатель → детали → проверка (ТЗ 6.4.5).
+export default CheckoutScreen;

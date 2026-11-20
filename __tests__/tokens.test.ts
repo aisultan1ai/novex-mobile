@@ -28,6 +28,12 @@ const PAIRS: [fg: Key, bg: Key, what: string][] = [
   ['strong', 'card', 'цены на карточке'],
   ['danger', 'subtle', '«Выйти» на сером'],
   ['iconInactive', 'background', 'неактивные иконки таб-бара (≥ 3:1)'],
+  ['onBrand', 'brand', 'приветствие на navy-шапке'],
+  ['onBrandMuted', 'brand', 'вторичный текст на navy-шапке'],
+  ['onBrand', 'brandRaised', 'текст карточки посылки'],
+  ['onBrandMuted', 'brandRaised', 'вторичный текст карточки посылки'],
+  ['link', 'background', 'ссылки «Как измерить»'],
+  ['textMuted', 'subtle', 'подсказки в сером блоке маршрута'],
 ];
 
 describe.each([

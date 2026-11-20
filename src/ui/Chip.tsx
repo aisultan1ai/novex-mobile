@@ -1,5 +1,5 @@
-import { Check, type LucideIcon } from 'lucide-react-native';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { Text } from './Text';
 import { useColors } from './theme';
@@ -23,8 +23,8 @@ export interface ChipProps {
 }
 
 /**
- * Чип-пилюля. На Android — M3 filter chip: радиус 8, высота 36, выбранный — тинт cyan с галочкой
- * (DESIGN-TZ 4, 8). Область нажатия добирается hitSlop до 48.
+ * Чип-пилюля — одинаковый на iOS и Android (DESIGN.md): выбранный — navy с белым текстом.
+ * Область нажатия добирается hitSlop до 44 / 48.
  */
 export function Chip({
   label,
@@ -37,20 +37,12 @@ export function Chip({
   accessibilityHint,
 }: ChipProps) {
   const colors = useColors();
-  const android = Platform.OS === 'android';
 
-  const bg = selected
-    ? android
-      ? colors.accentTintStrong
-      : colors.strong
-    : variant === 'outline'
-      ? colors.card
-      : colors.subtle;
-  const fg = selected && !android ? colors.onStrong : colors.text;
-  const border =
-    selected && !android ? colors.strong : variant === 'outline' ? colors.line : 'transparent';
-  const chipHeight = android ? 36 : height;
-  const ShownIcon = selected && android ? Check : Icon;
+  const bg = selected ? colors.strong : variant === 'outline' ? colors.card : colors.subtle;
+  const fg = selected ? colors.onStrong : colors.text;
+  const border = selected ? colors.strong : variant === 'outline' ? colors.line : 'transparent';
+  const chipHeight = height;
+  const ShownIcon = Icon;
 
   return (
     <Pressable
@@ -64,7 +56,7 @@ export function Chip({
         styles.chip,
         {
           height: chipHeight,
-          borderRadius: android ? radii.badge : radii.pill,
+          borderRadius: radii.pill,
           backgroundColor: bg,
           borderColor: border,
         },

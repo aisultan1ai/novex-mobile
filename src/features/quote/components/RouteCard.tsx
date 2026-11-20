@@ -1,7 +1,7 @@
 import { ArrowUpDown } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -27,8 +27,7 @@ export interface RouteCardProps {
   toError?: string;
 }
 
-const ANDROID = Platform.OS === 'android';
-const ROW = ANDROID ? 58 : 62;
+const ROW = 62;
 
 /**
  * Маршрут (DESIGN-TZ 6.3): серый блок, две строки — код города, подпись, город.
@@ -82,7 +81,7 @@ export function RouteCard(props: RouteCardProps) {
           accessibilityLabel={t('quote.swap')}
           style={[
             styles.swap,
-            ANDROID ? styles.swapAndroid : styles.swapIos,
+            styles.swapButton,
             { backgroundColor: colors.card, boxShadow: shadows.button },
           ]}
         >
@@ -136,14 +135,12 @@ function RouteRow({
       accessibilityHint={error}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
-      {ANDROID ? null : (
-        <Text
-          style={[styles.code, { color: kind === 'from' ? colors.textMuted : colors.text }]}
-          importantForAccessibility="no"
-        >
-          {city ? cityCode(city) : '—'}
-        </Text>
-      )}
+      <Text
+        style={[styles.code, { color: kind === 'from' ? colors.textMuted : colors.strong }]}
+        importantForAccessibility="no"
+      >
+        {city ? cityCode(city) : '—'}
+      </Text>
       <View style={styles.texts}>
         <Text variant="caption" style={{ color: error ? colors.danger : colors.textMuted }}>
           {label}
@@ -160,7 +157,7 @@ function RouteRow({
 }
 
 const styles = StyleSheet.create({
-  block: { borderRadius: ANDROID ? 14 : radii.group },
+  block: { borderRadius: radii.group },
   row: {
     height: ROW,
     flexDirection: 'row',
@@ -169,18 +166,17 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.md,
     paddingRight: 64,
   },
-  code: { width: 30, fontFamily: fonts.extrabold, fontSize: 13, letterSpacing: 0.26 },
+  code: { width: 34, fontFamily: fonts.display, fontSize: 15, letterSpacing: 0.3 },
   texts: { flex: 1, gap: 1 },
   city: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21 },
-  divider: { height: 1, marginLeft: ANDROID ? spacing.md : 60, marginRight: 64 },
+  divider: { height: 1, marginLeft: 64, marginRight: 64 },
   swap: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  swapIos: {
+  swapButton: {
     right: 12,
     top: ROW - sizes.hitTarget / 2,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: sizes.hitTarget,
+    height: sizes.hitTarget,
+    borderRadius: sizes.hitTarget / 2,
   },
-  swapAndroid: { right: 10, top: ROW - 24, width: 48, height: 48, borderRadius: 16 },
   error: { marginTop: spacing.xxs },
 });

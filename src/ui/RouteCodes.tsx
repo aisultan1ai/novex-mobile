@@ -24,6 +24,8 @@ export interface RouteCodesProps {
   toCaption?: string;
   /** Приглушённый пунктир (карточка-билет). */
   mutedLine?: boolean;
+  /** Поверх фирменной navy-зоны: белые коды, светлый пунктир. */
+  onBrand?: boolean;
 }
 
 const VARIANT: Record<NonNullable<RouteCodesProps['size']>, TypographyVariant> = {
@@ -45,20 +47,25 @@ export function RouteCodes({
   fromCaption,
   toCaption,
   mutedLine = false,
+  onBrand = false,
 }: RouteCodesProps) {
   const { t } = useTranslation();
   const colors = useColors();
   const locale = useLocale();
   const fromName = cityLabel(from, locale);
   const toName = cityLabel(to, locale);
-  const lineColor = mutedLine ? colors.textSubtle : colors.text;
+  const ink = onBrand ? colors.onBrand : colors.text;
+  const muted = onBrand ? colors.onBrandMuted : colors.textMuted;
+  const lineColor = onBrand ? colors.onBrandMuted : mutedLine ? colors.textSubtle : colors.text;
   const stroke = size === 'sm' ? 1.5 : 2;
   const gap = size === 'lg' ? 12 : size === 'md' ? 10 : 8;
 
   return (
     <View accessible accessibilityLabel={t('common.route', { from: fromName, to: toName })}>
       <View style={[styles.row, { gap }]}>
-        <Text variant={VARIANT[size]}>{cityCode(from)}</Text>
+        <Text variant={VARIANT[size]} style={{ color: ink }}>
+          {cityCode(from)}
+        </Text>
         <View style={styles.line}>
           <Svg width="100%" height={10}>
             <Line
@@ -77,26 +84,28 @@ export function RouteCodes({
             </Svg>
           ) : null}
         </View>
-        <Text variant={VARIANT[size]}>{cityCode(to)}</Text>
+        <Text variant={VARIANT[size]} style={{ color: ink }}>
+          {cityCode(to)}
+        </Text>
       </View>
       {showCities ? (
         <View style={styles.cities}>
           <View style={styles.city}>
-            <Text style={styles.cityName} numberOfLines={1}>
+            <Text style={[styles.cityName, { color: ink }]} numberOfLines={1}>
               {fromName}
             </Text>
             {fromCaption ? (
-              <Text variant="label" tone="muted" numberOfLines={1}>
+              <Text variant="label" numberOfLines={1} style={{ color: muted }}>
                 {fromCaption}
               </Text>
             ) : null}
           </View>
           <View style={[styles.city, styles.cityRight]}>
-            <Text style={[styles.cityName, styles.right]} numberOfLines={1}>
+            <Text style={[styles.cityName, styles.right, { color: ink }]} numberOfLines={1}>
               {toName}
             </Text>
             {toCaption ? (
-              <Text variant="label" tone="muted" numberOfLines={1} style={styles.right}>
+              <Text variant="label" numberOfLines={1} style={[styles.right, { color: muted }]}>
                 {toCaption}
               </Text>
             ) : null}

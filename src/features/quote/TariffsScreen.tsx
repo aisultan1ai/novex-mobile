@@ -169,7 +169,7 @@ export function TariffsScreen() {
           quote.isPending ? (
             <SkeletonGroup label={t('common.loading')}>
               {[0, 1, 2, 3].map((i) => (
-                <Skeleton key={i} height={ANDROID ? 80 : 90} radius={ANDROID ? 0 : radii.card} />
+                <Skeleton key={i} height={118} radius={radii.card} />
               ))}
             </SkeletonGroup>
           ) : quote.isError ? (
@@ -229,7 +229,7 @@ function TariffsList({
         styles.list,
         { paddingTop: HEADER + spacing.sm, paddingBottom: insets.bottom + spacing.lg },
       ]}
-      ItemSeparatorComponent={ANDROID ? undefined : Separator}
+      ItemSeparatorComponent={Separator}
       showsVerticalScrollIndicator={false}
     />
   );

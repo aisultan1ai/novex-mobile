@@ -6,7 +6,11 @@ import {
   Inter_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/inter';
-import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import {
+  SpaceGrotesk_500Medium,
+  SpaceGrotesk_600SemiBold,
+  SpaceGrotesk_700Bold,
+} from '@expo-google-fonts/space-grotesk';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -34,7 +38,9 @@ function RootLayout() {
     Inter_600SemiBold,
     Inter_700Bold,
     Inter_800ExtraBold,
-    // Только словесный знак «novex» (DESIGN-TZ 2.4).
+    // Голос бренда: заголовки, цены, коды городов и словесный знак (DESIGN.md).
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
   });
   const colors = useColors();
@@ -70,6 +76,10 @@ function RootLayout() {
             />
             <Stack.Screen name="quote/[id]" />
             <Stack.Screen name="checkout/[draftId]" />
+            <Stack.Screen name="payment/[draftId]" />
+            {/* После оплаты назад в оформление не вернуться. */}
+            <Stack.Screen name="order-placed" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="track" />
             <Stack.Screen name="tracking/[number]" />
             {/* Вход и регистрация — одно модальное окно (Soft Wall поверх тарифов):
                 после входа экран под ним продолжает оформление. */}

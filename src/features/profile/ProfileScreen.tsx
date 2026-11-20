@@ -7,6 +7,7 @@ import {
   MailWarning,
   Moon,
   MonitorSmartphone,
+  Palette,
   UserRound,
 } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -14,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { logout, updateLocale } from '@/api/endpoints/auth';
+import { config } from '@/config';
 import type { Locale } from '@/api/client';
 import { useOrders } from '@/features/orders/useOrders';
 import { formatMoney } from '@/lib/format';
@@ -37,23 +39,9 @@ import {
   useScreenInsets,
 } from '@/ui';
 
-import { initials, useAddressBook, useContract, useProfile } from './useProfile';
+import { initials, parseContract, useAddressBook, useContract, useProfile } from './useProfile';
 
 const LANGUAGE_NAMES: Record<Locale, string> = { ru: 'Русский', kk: 'Қазақша' };
-
-/** Ответ /contracts/me в схеме не описан — читаем только нужные поля. */
-function parseContract(data: unknown) {
-  if (!data || typeof data !== 'object') return null;
-  const d = data as {
-    contract?: { contract_number?: string; status?: string } | null;
-    debt?: string;
-  };
-  return {
-    number: d.contract?.contract_number ?? null,
-    status: d.contract?.status ?? null,
-    debt: d.debt ?? '0',
-  };
-}
 
 /**
  * Профиль (DESIGN-TZ 6.12).
@@ -201,6 +189,14 @@ export function ProfileScreen() {
             value={LANGUAGE_NAMES[locale]}
             onPress={() => setSheet('language')}
           />
+          {/* Каталог дизайн-системы — для команды, в сторовой сборке его нет. */}
+          {config.appEnv !== 'production' ? (
+            <ListRow
+              icon={Palette}
+              title={t('designSystem.title')}
+              onPress={() => router.push('/design-system')}
+            />
+          ) : null}
           {signedIn ? (
             <ListRow
               icon={LogOut}

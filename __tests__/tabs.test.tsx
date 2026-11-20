@@ -10,7 +10,7 @@ import OrdersLayout from '../app/(tabs)/orders/_layout';
 import OrdersScreen from '../app/(tabs)/orders/index';
 import ProfileLayout from '../app/(tabs)/profile/_layout';
 import ProfileScreen from '../app/(tabs)/profile/index';
-import TrackScreen from '../app/(tabs)/track';
+import TrackScreen from '../app/track';
 import i18n from '@/i18n';
 import { createQueryClient } from '@/lib/queryClient';
 import { useSessionStore } from '@/store/session';
@@ -25,7 +25,7 @@ const routes = {
   '(tabs)/index': QuoteScreen,
   '(tabs)/orders/_layout': OrdersLayout,
   '(tabs)/orders/index': OrdersScreen,
-  '(tabs)/track': TrackScreen,
+  track: TrackScreen,
   '(tabs)/notifications': NotificationsScreen,
   '(tabs)/profile/_layout': ProfileLayout,
   '(tabs)/profile/index': ProfileScreen,
@@ -41,14 +41,16 @@ describe('нижняя панель', () => {
     await act(() => i18n.changeLanguage('ru'));
   });
 
-  it('пять вкладок на русском, открыт расчёт', async () => {
+  it('четыре вкладки с подписями на русском, открыта главная', async () => {
     await act(() => i18n.changeLanguage('ru'));
     await renderRouter(routes, { initialUrl: '/', wrapper });
 
-    for (const label of ['Расчёт', 'Заказы', 'Отследить', 'Уведомления', 'Профиль']) {
+    for (const label of ['Главная', 'Заказы', 'Уведомления', 'Профиль']) {
       expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);
     }
-    expect(screen.getByRole('header', { name: /Куда отправим/ })).toBeTruthy();
+    expect(screen.queryByLabelText('Отследить')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Новая отправка' })).toBeTruthy();
+    expect(screen.getByLabelText('Отследить по трек-номеру')).toBeTruthy();
   });
 
   it.each([
@@ -66,7 +68,7 @@ describe('нижняя панель', () => {
     await act(() => i18n.changeLanguage('kk'));
     await renderRouter(routes, { initialUrl: '/', wrapper });
 
-    for (const label of ['Есептеу', 'Тапсырыстар', 'Бақылау', 'Хабарламалар', 'Профиль']) {
+    for (const label of ['Басты бет', 'Тапсырыстар', 'Хабарламалар', 'Профиль']) {
       expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);
     }
   });

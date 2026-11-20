@@ -15,10 +15,12 @@ export interface StatusDotProps {
   /** Дополнение серым после точки: « · сегодня». */
   meta?: string;
   size?: number;
+  /** Поверх фирменной navy-зоны. */
+  onBrand?: boolean;
 }
 
 /** Статус = цветная точка + текст, не только цвет (ТЗ 5.7, DESIGN-TZ 4). */
-export function StatusDot({ status, label, meta, size = 8 }: StatusDotProps) {
+export function StatusDot({ status, label, meta, size = 8, onBrand = false }: StatusDotProps) {
   const { t } = useTranslation();
   const colors = useColors();
   const { group, tone } = describeStatus(status);
@@ -35,9 +37,14 @@ export function StatusDot({ status, label, meta, size = 8 }: StatusDotProps) {
           backgroundColor: colors.status[tone],
         }}
       />
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={[styles.label, onBrand && { color: colors.onBrand }]} numberOfLines={1}>
         {text}
-        {meta ? <Text style={[styles.meta, { color: colors.textMuted }]}> · {meta}</Text> : null}
+        {meta ? (
+          <Text style={[styles.meta, { color: onBrand ? colors.onBrandMuted : colors.textMuted }]}>
+            {' '}
+            · {meta}
+          </Text>
+        ) : null}
       </Text>
     </View>
   );

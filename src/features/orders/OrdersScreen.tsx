@@ -165,7 +165,22 @@ export function OrdersScreen() {
         </View>
 
         {visible.length === 0 ? (
-          <StateView kind="empty" title={t('orders.nothingFound')} />
+          <View style={styles.notFound}>
+            <StateView kind="empty" title={t('orders.nothingFound')} />
+            {/* Не нашли среди своих — возможно, это чужой трек-номер: отследим без входа. */}
+            {query.trim().length >= 4 ? (
+              <Button
+                variant="secondary"
+                title={t('orders.trackNumber', { number: query.trim().toUpperCase() })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/tracking/[number]',
+                    params: { number: query.trim() },
+                  })
+                }
+              />
+            ) : null}
+          </View>
         ) : filter === 'active' ? (
           <View style={styles.tickets}>
             {visible.map((o) => (
@@ -357,6 +372,7 @@ function OrdersScroll({
 }
 
 const styles = StyleSheet.create({
+  notFound: { gap: spacing.sm },
   content: { gap: spacing.md - 2 },
   filters: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
   tickets: { gap: spacing.sm, marginTop: spacing.xxs },

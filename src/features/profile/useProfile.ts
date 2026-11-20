@@ -56,3 +56,27 @@ export function initials(fullName: string | null | undefined, email?: string): s
 export function firstName(fullName: string | null | undefined): string | null {
   return (fullName ?? '').trim().split(/\s+/)[0] || null;
 }
+
+/** Ответ /contracts/me в схеме не описан — читаем только нужные поля. */
+export function parseContract(data: unknown) {
+  if (!data || typeof data !== 'object') return null;
+  const d = data as {
+    contract?: { contract_number?: string; status?: string } | null;
+    debt?: string;
+    usable?: boolean;
+  };
+  return {
+    number: d.contract?.contract_number ?? null,
+    status: d.contract?.status ?? null,
+    debt: d.debt ?? '0',
+    /** Договор действует сегодня — по нему можно оформить заказ. */
+    usable: d.usable === true && !!d.contract,
+  };
+}
+
+/** Компания или договорный клиент: на главной и в профиле — сводка по договору. */
+export function isCompanyProfile(
+  profile: { customer_type?: string | null; billing_mode?: string | null } | undefined,
+) {
+  return profile?.customer_type === 'company' || profile?.billing_mode === 'postpaid';
+}

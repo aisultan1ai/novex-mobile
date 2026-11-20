@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 
 import { CityField } from '@/features/cities/CityField';
+import { useLocale } from '@/i18n/useLocale';
+import { cityLabel } from '@/lib/cities';
 import { fieldError } from '@/lib/forms';
 import { Chip, Text, TextField, motion, radii, spacing, useColors } from '@/ui';
 
@@ -13,11 +15,14 @@ import { useSmartPaste, type UseSmartPasteOptions } from './useSmartPaste';
 
 export interface AddressFieldsProps extends UseSmartPasteOptions {
   form: UseFormReturn<AddressFormValues>;
+  /** Город задан маршрутом (оформление заказа) — показываем, но не даём менять. */
+  cityLocked?: boolean;
 }
 
 /** Поля адреса со Smart Paste. Используется в оформлении (отправитель / получатель) и адресной книге. */
-export function AddressFields({ form, onPhone }: AddressFieldsProps) {
+export function AddressFields({ form, onPhone, cityLocked = false }: AddressFieldsProps) {
   const { t } = useTranslation();
+  const locale = useLocale();
   const colors = useColors();
   const reduceMotion = useReducedMotion();
   const paste = useSmartPaste(form, { onPhone });
@@ -64,15 +69,24 @@ export function AddressFields({ form, onPhone }: AddressFieldsProps) {
       <Controller
         control={control}
         name="city"
-        render={({ field }) => (
-          <CityField
-            label={t('address.city')}
-            placeholder={t('address.cityPlaceholder')}
-            value={field.value}
-            onChange={field.onChange}
-            error={err('city')}
-          />
-        )}
+        render={({ field }) =>
+          cityLocked ? (
+            <TextField
+              label={t('address.city')}
+              value={cityLabel(field.value, locale)}
+              editable={false}
+              hint={t('address.cityFromRoute')}
+            />
+          ) : (
+            <CityField
+              label={t('address.city')}
+              placeholder={t('address.cityPlaceholder')}
+              value={field.value}
+              onChange={field.onChange}
+              error={err('city')}
+            />
+          )
+        }
       />
       <Controller
         control={control}

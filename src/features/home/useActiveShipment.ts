@@ -1,0 +1,103 @@
+import { useMemo } from 'react';
+
+import { orderFilter, useOrders } from '@/features/orders/useOrders';
+import { phaseOf, type LivePhase } from '@/features/tracking/liveState';
+import { useTrackedShipments } from '@/features/tracking/trackedShipments';
+import { describeStatus } from '@/lib/orderStatus';
+
+export interface ActiveShipment {
+  /** Города как в API (русское value). */
+  from: string;
+  to: string;
+  status: string;
+  phase: LivePhase;
+  carrierName: string;
+  trackingNumber: string | null;
+  /** Заказ ещё не передан перевозчику — нажатие ведёт в оформление/оплату. */
+  draftId: number | null;
+  /** Когда отправлен (дата заказа). */
+  sentAt: string | null;
+  /** Плановая дата доставки (конец окна перевозчика) — только пока посылка не доставлена. */
+  etaTo: string | null;
+}
+
+const addDays = (iso: string, days: number) => {
+  const d = new Date(iso);
+  d.setDate(d.getDate() + days);
+  return d.toISOString();
+};
+
+/** Ждёт действия клиента: дооформить или оплатить. Такой заказ важнее посылки в пути. */
+const needsAction = (status: string) => {
+  const { group } = describeStatus(status);
+  return group === 'preparing' || group === 'awaitingPayment';
+};
+
+/**
+ * Посылка для карточки на главной. Вошедшему — его активные заказы (сначала требующие действия,
+ * затем свежие); гостю — недоставленные отправления, которые он отслеживал по номеру.
+ */
+export function useActiveShipment(): { shipment: ActiveShipment | null; more: number } {
+  const orders = useOrders().data?.items;
+  const recent = useTrackedShipments((s) => s.recent);
+  const byNumber = useTrackedShipments((s) => s.byNumber);
+
+  return useMemo(() => {
+    const active = (orders ?? [])
+      .filter((o) => orderFilter(o) === 'active')
+      .sort(
+        (a, b) =>
+          Number(needsAction(b.status)) - Number(needsAction(a.status)) ||
+          b.created_at.localeCompare(a.created_at),
+      );
+    const first = active[0];
+    if (first) {
+      const phase = phaseOf(first.status);
+      return {
+        shipment: {
+          from: first.from_city_snapshot,
+          to: first.to_city_snapshot,
+          status: first.status,
+          phase,
+          carrierName: first.carrier_name_snapshot,
+          trackingNumber: first.tracking_number ?? null,
+          draftId: first.draft_id,
+          sentAt: first.created_at,
+          etaTo:
+            phase === 'delivered' || phase === 'closed'
+              ? null
+              : addDays(first.created_at, first.eta_days_max_snapshot),
+        },
+        more: active.length - 1,
+      };
+    }
+
+    const open = recent
+      .map((n) => byNumber[n])
+      .filter((s) => s && s.phase !== 'delivered' && s.phase !== 'closed');
+    const tracked = open[0];
+    if (!tracked) return { shipment: null, more: 0 };
+    return {
+      shipment: {
+        from: tracked.fromCity,
+        to: tracked.toCity,
+        status: tracked.status,
+        phase: tracked.phase,
+        carrierName: tracked.carrierName,
+        trackingNumber: tracked.trackingNumber,
+        draftId: null,
+        sentAt: null,
+        etaTo: tracked.etaTo,
+      },
+      more: open.length - 1,
+    };
+  }, [orders, recent, byNumber]);
+}
+
+/** Этап на шкале «оформлен → у перевозчика → в пути → у получателя» (1…4). */
+export function shipmentStage(phase: LivePhase, status: string): number {
+  if (phase === 'delivered') return 4;
+  if (phase === 'outForDelivery' || phase === 'problem') return 3;
+  if (phase === 'onTheWay') return status === 'sent_to_carrier' ? 2 : 3;
+  return 1;
+}

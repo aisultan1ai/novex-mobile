@@ -1,19 +1,30 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import type { LucideIcon } from 'lucide-react-native';
+import { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { haptics } from '@/lib/haptics';
 
 import { GlassSurface } from './glass/GlassSurface';
 import { TAB_BAR_FLOAT_GAP } from './tabBarInset';
-import { useColors } from './theme';
-import { shadows, sizes } from './tokens';
+import { Text } from './Text';
+import { useColors, useIsDark } from './theme';
+import { fonts, motion, shadows, sizes } from './tokens';
 
 export interface TabBarItem {
   icon: LucideIcon;
-  /** Подпись для экранного диктора — на экране подписей нет (DESIGN-TZ 1.5). */
+  /** Подпись под иконкой; она же — для экранного диктора. */
   label: string;
-  /** Cyan-точка 7 pt (непрочитанные уведомления). */
+  /** Подпись для диктора, если отличается от видимой («Уведомления, есть новые»). */
+  accessibilityLabel?: string;
+  /** Точка «новое» (непрочитанные уведомления). */
   dot?: boolean;
 }
 
@@ -21,14 +32,14 @@ export interface TabBarProps extends BottomTabBarProps {
   items: Record<string, TabBarItem>;
 }
 
+const ANDROID = Platform.OS === 'android';
+
 /**
- * Таб-бар только с иконками (DESIGN-TZ 4, 8). iOS — плавающая стеклянная капсула, активная вкладка —
- * navy-круг 48 с белой иконкой. Android — стеклянная панель на всю ширину 72 pt с индикатором-пилюлей.
+ * Таб-бар (DESIGN.md): четыре вкладки с подписями, активная — пилюля-индикатор под иконкой.
+ * Один компонент на обе платформы; iOS — плавающая стеклянная панель, Android — на всю ширину (M3).
  * Лежит поверх экранов (position: absolute): экраны дают снизу отступ useTabBarInset().
  */
 export function TabBar({ state, emitter, navigateToTab, insets, items }: TabBarProps) {
-  const android = Platform.OS === 'android';
-
   const tabs = state.routes.map((route, index) => {
     const item = items[route.name];
     if (!item) return null;
@@ -46,20 +57,17 @@ export function TabBar({ state, emitter, navigateToTab, insets, items }: TabBarP
         key={route.key}
         item={item}
         focused={focused}
-        android={android}
-        position={index + 1}
-        count={state.routes.length}
         onPress={onPress}
         onLongPress={onLongPress}
       />
     );
   });
 
-  if (android) {
+  if (ANDROID) {
     return (
       <View style={[styles.androidWrap, { height: sizes.navBarAndroid + insets.bottom }]}>
         <GlassSurface style={[styles.androidBar, { paddingBottom: insets.bottom }]}>
-          <View style={styles.androidRow} accessibilityRole="tablist">
+          <View style={[styles.row, { height: sizes.navBarAndroid }]} accessibilityRole="tablist">
             {tabs}
           </View>
         </GlassSurface>
@@ -74,7 +82,7 @@ export function TabBar({ state, emitter, navigateToTab, insets, items }: TabBarP
     >
       <View style={styles.iosShadow}>
         <GlassSurface style={styles.iosBar}>
-          <View style={styles.iosRow} accessibilityRole="tablist">
+          <View style={[styles.row, { height: sizes.navBar }]} accessibilityRole="tablist">
             {tabs}
           </View>
         </GlassSurface>
@@ -86,79 +94,76 @@ export function TabBar({ state, emitter, navigateToTab, insets, items }: TabBarP
 function TabButton({
   item,
   focused,
-  android,
-  position,
-  count,
   onPress,
   onLongPress,
 }: {
   item: TabBarItem;
   focused: boolean;
-  android: boolean;
-  position: number;
-  count: number;
   onPress: () => void;
   onLongPress: () => void;
 }) {
   const colors = useColors();
+  const isDark = useIsDark();
+  const reduceMotion = useReducedMotion();
   const Icon = item.icon;
-  const iconColor = focused ? (android ? colors.text : colors.onStrong) : colors.iconInactive;
+  const on = useSharedValue(focused ? 1 : 0);
+
+  useEffect(() => {
+    const to = focused ? 1 : 0;
+    on.set(
+      reduceMotion
+        ? to
+        : withTiming(to, { duration: motion.normal, easing: Easing.bezier(0.2, 0.8, 0.2, 1) }),
+    );
+  }, [focused, reduceMotion, on]);
+
+  // Пилюля «вырастает» из центра — тот же жест, что у M3 navigation bar.
+  const pill = useAnimatedStyle(() => ({
+    opacity: on.get(),
+    transform: [{ scaleX: 0.6 + 0.4 * on.get() }],
+  }));
+
+  // Светлая тема: navy-пилюля и белая иконка; тёмная — cyan-тинт и светлая иконка.
+  const pillColor = isDark ? colors.accentTintStrong : colors.strong;
+  const iconColor = focused ? (isDark ? colors.text : colors.onStrong) : colors.iconInactive;
+  const labelColor = focused ? colors.strong : colors.textMuted;
 
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
-      accessibilityLabel={item.label}
-      accessibilityValue={{ text: `${position} / ${count}` }}
+      accessibilityLabel={item.accessibilityLabel ?? item.label}
       onPress={onPress}
       onLongPress={onLongPress}
       style={styles.button}
     >
-      <View
-        style={[
-          android ? styles.androidIndicator : styles.iosCircle,
-          focused && {
-            backgroundColor: android ? colors.accentTintStrong : colors.strong,
-          },
-        ]}
-      >
-        <Icon
-          color={iconColor}
-          size={sizes.tabIcon}
-          strokeWidth={focused && android ? 1.9 : 1.75}
+      <View style={styles.indicator}>
+        <Animated.View
+          style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: pillColor }, pill]}
         />
+        <Icon color={iconColor} size={sizes.tabIcon} strokeWidth={focused ? 2 : 1.75} />
         {item.dot ? (
           <View
-            style={[
-              styles.dot,
-              android ? styles.dotAndroid : styles.dotIos,
-              { backgroundColor: colors.accent },
-            ]}
+            style={[styles.dot, { backgroundColor: colors.accent, borderColor: colors.card }]}
           />
         ) : null}
       </View>
+      <Text
+        style={[styles.label, { color: labelColor }, focused && styles.labelActive]}
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.2}
+        importantForAccessibility="no"
+      >
+        {item.label}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  iosWrap: { position: 'absolute', left: 28, right: 28 },
-  iosShadow: { borderRadius: sizes.navBar / 2, boxShadow: shadows.floating },
-  iosBar: { height: sizes.navBar, borderRadius: sizes.navBar / 2 },
-  iosRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-  },
-  iosCircle: {
-    width: sizes.navItem,
-    height: sizes.navItem,
-    borderRadius: sizes.navItem / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  iosWrap: { position: 'absolute', left: 16, right: 16 },
+  iosShadow: { borderRadius: 28, boxShadow: shadows.floating },
+  iosBar: { borderRadius: 28 },
   androidWrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   androidBar: {
     flex: 1,
@@ -167,26 +172,34 @@ const styles = StyleSheet.create({
     borderRightWidth: 0,
     borderBottomWidth: 0,
   },
-  androidRow: {
-    height: sizes.navBarAndroid,
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
-  },
-  androidIndicator: {
-    width: 64,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: 4,
   },
   button: {
-    minWidth: sizes.hitTarget,
+    flex: 1,
     minHeight: sizes.hitTarget,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 3,
   },
-  dot: { position: 'absolute', width: 7, height: 7, borderRadius: 3.5 },
-  dotIos: { top: 12, right: 13 },
-  dotAndroid: { top: 2, right: 18 },
+  indicator: {
+    width: 56,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pill: { borderRadius: 15 },
+  label: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14 },
+  labelActive: { fontFamily: fonts.semibold },
+  dot: {
+    position: 'absolute',
+    top: 3,
+    right: 14,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    borderWidth: 1.5,
+  },
 });

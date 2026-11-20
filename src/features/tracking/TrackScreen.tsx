@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'expo-router';
-import { ChevronRight, ScanBarcode } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ArrowLeft, ChevronRight } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -14,13 +14,12 @@ import { fieldError, onInvalidForm } from '@/lib/forms';
 import {
   Button,
   Screen,
-  Sheet,
   StatusDot,
   Text,
   TextField,
   fonts,
-  radii,
   screenPadding,
+  sizes,
   spacing,
   useColors,
   useScreenInsets,
@@ -39,22 +38,23 @@ const schema = z.object({
 });
 
 /**
- * Вкладка «Отследить» (DESIGN-TZ 6.9), без входа.
- *   иллюстрация · «Где моя посылка?» · поле трек-номера + кнопка сканера · подсказка
+ * «Отследить по номеру» — экран стека (/track), без входа. Открывается с главной и из заказов.
+ *   «назад» · иллюстрация · «Где моя посылка?» · поле трек-номера · подсказка
  *   «Недавние» — строки 64 pt: номер, статус точкой и текстом (без сети тоже видны)
- *   футер: «Отследить» над таб-баром
+ *   футер: «Отследить»
+ * Сканер штрихкода появится вместе с expo-camera — до тех пор кнопки нет, чтобы не обещать.
  */
 export function TrackScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const colors = useColors();
+  const params = useLocalSearchParams<{ number?: string }>();
   const recent = useTrackedShipments((s) => s.recent);
   const byNumber = useTrackedShipments((s) => s.byNumber);
-  const [scanInfo, setScanInfo] = useState(false);
 
   const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { number: '' },
+    defaultValues: { number: params.number ?? '' },
   });
 
   const open = (number: string) =>
@@ -63,13 +63,21 @@ export function TrackScreen() {
 
   return (
     <Screen
-      withTabBar
       footer={
         <View style={styles.footer}>
           <Button title={t('tabs.track')} onPress={() => void submit()} />
         </View>
       }
     >
+      <Pressable
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        accessibilityRole="button"
+        accessibilityLabel={t('common.back')}
+        hitSlop={spacing.xs}
+        style={styles.back}
+      >
+        <ArrowLeft color={colors.text} size={24} strokeWidth={1.75} />
+      </Pressable>
       <TrackContent>
         <View style={styles.illustration}>
           <SearchParcelIllustration />
@@ -97,23 +105,12 @@ export function TrackScreen() {
                 hint={fieldState.error ? undefined : t('tracking.hint')}
                 autoCapitalize="characters"
                 autoCorrect={false}
+                autoFocus={!params.number && recent.length === 0}
                 returnKeyType="search"
                 onSubmitEditing={() => void submit()}
               />
             )}
           />
-          <Pressable
-            onPress={() => setScanInfo(true)}
-            accessibilityRole="button"
-            accessibilityLabel={t('tracking.scan')}
-            style={({ pressed }) => [
-              styles.scan,
-              { backgroundColor: colors.strong },
-              pressed && styles.pressed,
-            ]}
-          >
-            <ScanBarcode color={colors.onStrong} size={24} strokeWidth={1.75} />
-          </Pressable>
         </View>
 
         {recent.length > 0 ? (
@@ -130,16 +127,6 @@ export function TrackScreen() {
           </View>
         ) : null}
       </TrackContent>
-
-      <Sheet
-        visible={scanInfo}
-        onClose={() => setScanInfo(false)}
-        title={t('tracking.scanSoonTitle')}
-        message={t('tracking.scanSoonText')}
-        closeLabel={t('common.close')}
-      >
-        <Button title={t('common.ok')} onPress={() => setScanInfo(false)} style={styles.flex} />
-      </Sheet>
     </Screen>
   );
 }
@@ -200,27 +187,19 @@ function TrackContent({ children }: { children: ReactNode }) {
   );
 }
 
-const SCAN = 56;
-
 const styles = StyleSheet.create({
-  content: { paddingTop: spacing.xl },
-  illustration: { alignItems: 'center' },
-  center: { textAlign: 'center' },
-  subtitle: { marginTop: spacing.xs, fontSize: 15, lineHeight: 22 },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.xs,
-    marginTop: spacing.lg,
-  },
-  scan: {
-    width: SCAN,
-    height: SCAN,
-    borderRadius: radii.tile,
-    marginTop: spacing.xs,
+  back: {
+    width: sizes.hitTarget,
+    height: sizes.hitTarget,
+    marginLeft: -spacing.xs,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  content: { paddingTop: spacing.xs },
+  illustration: { alignItems: 'center' },
+  center: { textAlign: 'center' },
+  subtitle: { marginTop: spacing.xs, fontSize: 15, lineHeight: 22 },
+  inputRow: { marginTop: spacing.lg },
   pressed: { opacity: 0.8 },
   recentTitle: { marginTop: 22, fontSize: 17 },
   row: {
