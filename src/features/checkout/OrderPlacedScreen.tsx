@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { PushPrompt } from '@/features/push/PushPrompt';
 import { Button, Screen, Text, spacing, useColors } from '@/ui';
 import { SuccessIllustration } from '@/ui/illustrations';
 
@@ -56,6 +57,7 @@ export function OrderPlacedScreen() {
             </Text>
           </Text>
         ) : null}
+        <PushPrompt place="orderPlaced" style={styles.prompt} />
       </View>
     </Screen>
   );
@@ -67,5 +69,6 @@ const styles = StyleSheet.create({
   text: { fontSize: 17, lineHeight: 24 },
   number: { fontSize: 15 },
   numberValue: { fontFamily: 'Inter_700Bold', letterSpacing: 0.3 },
+  prompt: { marginTop: spacing.md },
   footer: { paddingHorizontal: 20, gap: spacing.xxs, paddingTop: spacing.sm },
 });

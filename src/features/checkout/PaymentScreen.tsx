@@ -1,17 +1,25 @@
-import { useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import { Camera, Check, Copy, FileUp, Hourglass, TriangleAlert } from 'lucide-react-native';
+import {
+  Camera,
+  Check,
+  Copy,
+  FileUp,
+  Hourglass,
+  Images,
+  Settings,
+  TriangleAlert,
+} from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { parseContract, useContract, useProfile } from '@/features/profile/useProfile';
 import { formatMoney } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
-import { describeStatus } from '@/lib/orderStatus';
+import { describeStatus, type StatusGroup } from '@/lib/orderStatus';
 import { useSessionStore } from '@/store/session';
 import {
   BottomBar,
@@ -33,13 +41,13 @@ import {
   type BottomBarProps,
 } from '@/ui';
 
+import { MAX_PROOF_BYTES, prepareProofFile } from '@/lib/proofImage';
+
 import { FlowHeader } from './components';
 import {
-  checkoutKeys,
   useBankTransfer,
   useDraft,
   usePayByContract,
-  usePaymentStatus,
   useUploadProof,
   type BankDetails,
   type OrderDraft,
@@ -48,11 +56,17 @@ import {
 
 type Method = 'transfer' | 'contract';
 
-const PAID = ['paid', 'dispatch_queued', 'sent_to_carrier'];
-const REJECTED = ['payment_rejected', 'failed', 'cancelled'];
+/** Группы статусов после подтверждённой оплаты (src/lib/orderStatus.ts). */
+const PAID_GROUPS: StatusGroup[] = ['handover', 'inTransit'];
 
-/** Чек сжимаем до ~2 МБ (ТЗ 7): JPEG 0.6 на фото с камеры телефона. */
-const PHOTO_QUALITY = 0.6;
+/**
+ * Фото берём без сжатия: его один раз ужимает prepareProofFile (JPEG, до 2000 px и ~2 МБ).
+ * Двойное сжатие JPEG размывает мелкий текст чека.
+ */
+const PHOTO_QUALITY = 1;
+
+/** Время, за которое лист успевает закрыться (анимация Sheet). */
+const SHEET_CLOSE_MS = 350;
 
 /**
  * Оплата (ТЗ 6.4.6): способ — перевод по реквизитам или по договору (компании с действующим
@@ -65,7 +79,9 @@ export function PaymentScreen() {
   const params = useLocalSearchParams<{ draftId: string }>();
   const draftId = Number(params.draftId);
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
-  const draft = useDraft(draftId);
+  // Пока чек на проверке и экран открыт — перечитываем статус заказа: решение оператора приходит туда.
+  const focused = useIsFocused();
+  const draft = useDraft(draftId, { pollReview: focused });
 
   if (!signedIn) return <Redirect href="/sign-in" />;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/orders'));
@@ -93,8 +109,19 @@ export function PaymentScreen() {
       <Redirect href={{ pathname: '/checkout/[draftId]', params: { draftId: String(draftId) } }} />
     );
   }
-  if (group !== 'preparing' && group !== 'awaitingPayment' && group !== 'paymentReview') {
+  // Оплачен и передаётся перевозчику (или уже у него) — экран «Заказ оформлен».
+  if (PAID_GROUPS.includes(group)) {
     return <Redirect href={{ pathname: '/order-placed', params: { draftId: String(draftId) } }} />;
+  }
+  // Отменён, возврат, проблема, доставлен — оплачивать нечего, успех показывать нельзя.
+  if (group !== 'preparing' && group !== 'awaitingPayment' && group !== 'paymentReview') {
+    return draft.data.tracking_number ? (
+      <Redirect
+        href={{ pathname: '/tracking/[number]', params: { number: draft.data.tracking_number } }}
+      />
+    ) : (
+      <Redirect href="/orders" />
+    );
   }
 
   return <PaymentFlow draft={draft.data} onBack={back} />;
@@ -103,7 +130,7 @@ export function PaymentScreen() {
 function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const focused = useIsFocused();
+  const colors = useColors();
   const profile = useProfile().data;
   const company = profile?.customer_type === 'company' || profile?.billing_mode === 'postpaid';
   const contract = parseContract(useContract(company).data);
@@ -114,48 +141,49 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
   const rejected = status === 'payment_rejected';
   const [method, setMethod] = useState<Method>('transfer');
   const [confirmContract, setConfirmContract] = useState(false);
+  const [proofSheet, setProofSheet] = useState<'choose' | 'cameraDenied' | null>(null);
+  // Чек загружен, а черновик ещё не перечитан — уже показываем «на проверке». Как только статус
+  // заказа сменился (на проверке → отклонён / оплачен), решает только он.
   const [uploaded, setUploaded] = useState(false);
+  const [seenStatus, setSeenStatus] = useState(status);
+  if (seenStatus !== status) {
+    setSeenStatus(status);
+    setUploaded(false);
+  }
+  const [tooLarge, setTooLarge] = useState(false);
+  const waiting = underReview || uploaded;
 
-  const transfer = useBankTransfer(draft.draft_id, method === 'transfer');
+  // Реквизиты запрашиваем, только пока ждём оплату: для чека на проверке новый платёж не нужен.
+  const transfer = useBankTransfer(draft.draft_id, method === 'transfer' && !waiting);
   const upload = useUploadProof(draft.draft_id);
   const byContract = usePayByContract(draft.draft_id);
-  const queryClient = useQueryClient();
-  const paymentStatus = usePaymentStatus(draft.draft_id, (underReview || uploaded) && focused);
-  const decided = paymentStatus.data?.status ?? '';
-  // Чек отклонён — снова реквизиты и «загрузите чек заново», даже пока черновик не перечитан.
-  const rejectedNow = REJECTED.includes(decided);
-  const waiting = (underReview || uploaded) && !rejectedNow;
 
-  // Решение оператора по чеку (сайт ждёт те же статусы): оплачено — заказ оформлен.
-  useEffect(() => {
-    if (PAID.includes(decided)) {
-      router.replace({ pathname: '/order-placed', params: { draftId: String(draft.draft_id) } });
-    } else if (REJECTED.includes(decided)) {
-      void queryClient.invalidateQueries({ queryKey: checkoutKeys.draft(draft.draft_id) });
+  const sendProof = async (picked: ProofFile | null) => {
+    if (!picked || !transfer.data) return;
+    const file = await prepareProofFile(picked, `receipt-${draft.draft_id}`);
+    const large = file.size != null && file.size > MAX_PROOF_BYTES;
+    setTooLarge(large);
+    if (large) {
+      haptics.error();
+      return;
     }
-  }, [decided, router, draft.draft_id, queryClient]);
-
-  const sendProof = async (file: ProofFile | null) => {
-    if (!file || !transfer.data) return;
     try {
       await upload.mutateAsync({ paymentId: transfer.data.payment_id, file });
       haptics.success();
-      // Прежнее «отклонено» больше не актуально — ждём решения по новому чеку.
-      queryClient.removeQueries({ queryKey: checkoutKeys.paymentStatus(draft.draft_id) });
       setUploaded(true);
     } catch {
       haptics.error();
     }
   };
 
-  const pickPhoto = async () => {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    const result = permission.granted
-      ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: PHOTO_QUALITY })
-      : await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ['images'],
-          quality: PHOTO_QUALITY,
-        });
+  // Системный выбор фото/файла открываем после того, как лист закрылся: iOS не показывает
+  // второе модальное окно поверх закрывающегося.
+  const afterSheet = (action: () => Promise<void>) => {
+    setProofSheet(null);
+    setTimeout(() => void action(), SHEET_CLOSE_MS);
+  };
+
+  const sendImage = async (result: ImagePicker.ImagePickerResult) => {
     const asset = result.canceled ? null : result.assets[0];
     await sendProof(
       asset
@@ -163,10 +191,30 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
             uri: asset.uri,
             name: asset.fileName ?? `receipt-${draft.draft_id}.jpg`,
             mimeType: asset.mimeType ?? 'image/jpeg',
+            size: asset.fileSize,
           }
         : null,
     );
   };
+
+  // Нет доступа к камере — не подменяем её молча галереей, а объясняем и даём выбор.
+  const takePhoto = async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      haptics.error();
+      setProofSheet('cameraDenied');
+      return;
+    }
+    await sendImage(
+      await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: PHOTO_QUALITY }),
+    );
+  };
+
+  // Скриншот чека из банковского приложения обычно лежит в галерее.
+  const pickFromGallery = async () =>
+    sendImage(
+      await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: PHOTO_QUALITY }),
+    );
 
   const pickFile = async () => {
     const result = await DocumentPicker.getDocumentAsync({
@@ -180,6 +228,7 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
             uri: asset.uri,
             name: asset.name,
             mimeType: asset.mimeType ?? 'application/pdf',
+            size: asset.size,
           }
         : null,
     );
@@ -213,7 +262,7 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
             title: t('payment.uploadCta'),
             loading: upload.isPending,
             disabled: !transfer.data,
-            onPress: () => void pickPhoto(),
+            onPress: () => setProofSheet('choose'),
           };
 
   return (
@@ -256,7 +305,7 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
           <ReviewBanner />
         ) : (
           <>
-            {rejected || rejectedNow ? <RejectedBanner /> : null}
+            {rejected ? <RejectedBanner /> : null}
             {transfer.isPending ? (
               <SkeletonGroup label={t('common.loading')}>
                 <Skeleton height={260} radius={radii.card} />
@@ -282,7 +331,7 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
                       variant="secondary"
                       icon={Camera}
                       title={t('payment.proofPhoto')}
-                      onPress={() => void pickPhoto()}
+                      onPress={() => setProofSheet('choose')}
                       disabled={upload.isPending}
                       style={styles.flex}
                     />
@@ -295,6 +344,15 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
                       style={styles.flex}
                     />
                   </View>
+                  {tooLarge ? (
+                    <Text
+                      variant="label"
+                      style={{ color: colors.danger }}
+                      accessibilityLiveRegion="polite"
+                    >
+                      {t('payment.fileTooLarge')}
+                    </Text>
+                  ) : null}
                   <RequestError error={upload.error} />
                 </View>
               </>
@@ -321,6 +379,60 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
           onPress={() => void payByContract()}
           style={styles.flex}
         />
+      </Sheet>
+
+      <Sheet
+        visible={proofSheet === 'choose'}
+        onClose={() => setProofSheet(null)}
+        title={t('payment.proofChooseTitle')}
+        message={t('payment.proofChooseText')}
+        closeLabel={t('common.close')}
+      >
+        <View style={styles.sheetColumn}>
+          <Button
+            variant="secondary"
+            icon={Camera}
+            title={t('payment.proofCamera')}
+            onPress={() => afterSheet(takePhoto)}
+          />
+          <Button
+            variant="secondary"
+            icon={Images}
+            title={t('payment.proofGallery')}
+            onPress={() => afterSheet(pickFromGallery)}
+          />
+          <Button
+            variant="secondary"
+            icon={FileUp}
+            title={t('payment.proofFile')}
+            onPress={() => afterSheet(pickFile)}
+          />
+        </View>
+      </Sheet>
+
+      <Sheet
+        visible={proofSheet === 'cameraDenied'}
+        onClose={() => setProofSheet(null)}
+        title={t('payment.cameraDeniedTitle')}
+        message={t('payment.cameraDeniedText')}
+        closeLabel={t('common.close')}
+      >
+        <View style={styles.sheetColumn}>
+          <Button
+            icon={Settings}
+            title={t('payment.openSettings')}
+            onPress={() => {
+              setProofSheet(null);
+              void Linking.openSettings();
+            }}
+          />
+          <Button
+            variant="secondary"
+            icon={Images}
+            title={t('payment.proofGallery')}
+            onPress={() => afterSheet(pickFromGallery)}
+          />
+        </View>
       </Sheet>
     </Screen>
   );
@@ -356,7 +468,7 @@ function MethodCard({
 }
 
 /** Реквизиты строками с разделителями; назначение платежа выделено — без него платёж не найти. */
-function Requisites({ details }: { details: BankDetails }) {
+export function Requisites({ details }: { details: BankDetails }) {
   const { t } = useTranslation();
   const colors = useColors();
   const rows: { label: string; value: string; strong?: boolean }[] = [
@@ -501,6 +613,7 @@ const styles = StyleSheet.create({
   block: { gap: spacing.xs },
   proofButtons: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.xxs },
   flex: { flex: 1 },
+  sheetColumn: { flex: 1, gap: spacing.xs },
   requisites: {
     borderWidth: 1,
     borderRadius: radii.card,

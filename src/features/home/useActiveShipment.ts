@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { orderFilter, useOrders } from '@/features/orders/useOrders';
 import { phaseOf, type LivePhase } from '@/features/tracking/liveState';
@@ -27,6 +27,18 @@ const addDays = (iso: string, days: number) => {
   return d.toISOString();
 };
 
+/** Черновик без данных отправления старше суток считаем брошенным: на главной он только мешает. */
+export const STALE_DRAFT_MS = 24 * 60 * 60 * 1000;
+
+const isStaleDraft = (o: { status: string; created_at: string }, now: number) =>
+  o.status === 'draft' && now - new Date(o.created_at).getTime() > STALE_DRAFT_MS;
+
+/** Заказ ещё не передан перевозчику — плановой даты доставки у него нет. */
+const notShipped = (status: string) => {
+  const { group } = describeStatus(status);
+  return group === 'preparing' || group === 'awaitingPayment' || group === 'paymentReview';
+};
+
 /** Ждёт действия клиента: дооформить или оплатить. Такой заказ важнее посылки в пути. */
 const needsAction = (status: string) => {
   const { group } = describeStatus(status);
@@ -41,10 +53,12 @@ export function useActiveShipment(): { shipment: ActiveShipment | null; more: nu
   const orders = useOrders().data?.items;
   const recent = useTrackedShipments((s) => s.recent);
   const byNumber = useTrackedShipments((s) => s.byNumber);
+  // Момент открытия главной: для отсева брошенных черновиков точности до минут не нужно.
+  const [now] = useState(() => Date.now());
 
   return useMemo(() => {
     const active = (orders ?? [])
-      .filter((o) => orderFilter(o) === 'active')
+      .filter((o) => orderFilter(o) === 'active' && !isStaleDraft(o, now))
       .sort(
         (a, b) =>
           Number(needsAction(b.status)) - Number(needsAction(a.status)) ||
@@ -64,7 +78,7 @@ export function useActiveShipment(): { shipment: ActiveShipment | null; more: nu
           draftId: first.draft_id,
           sentAt: first.created_at,
           etaTo:
-            phase === 'delivered' || phase === 'closed'
+            phase === 'delivered' || phase === 'closed' || notShipped(first.status)
               ? null
               : addDays(first.created_at, first.eta_days_max_snapshot),
         },
@@ -91,7 +105,7 @@ export function useActiveShipment(): { shipment: ActiveShipment | null; more: nu
       },
       more: open.length - 1,
     };
-  }, [orders, recent, byNumber]);
+  }, [orders, recent, byNumber, now]);
 }
 
 /** Этап на шкале «оформлен → у перевозчика → в пути → у получателя» (1…4). */

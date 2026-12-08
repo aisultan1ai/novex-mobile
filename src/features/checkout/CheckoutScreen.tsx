@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -10,7 +11,7 @@ import {
 } from 'react';
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 
 import { tariffTitle } from '@/features/quote/components/TariffCard';
 import { useAddressBook, useProfile } from '@/features/profile/useProfile';
@@ -43,15 +44,23 @@ import {
   initialDetails,
   initialRecipient,
   initialSender,
+  deliveryType,
   isCse,
   partySchema,
   supportsPickup,
   toAmount,
   toShipmentDetails,
+  withFreshPickup,
   type CheckoutStep,
   type DetailsFormValues,
   type PartyFormValues,
 } from './checkoutForm';
+import {
+  savedProgress,
+  useCheckoutProgress,
+  useCheckoutProgressHydrated,
+  type SavedParty,
+} from './checkoutProgress';
 import { CheckRow, FlowHeader, SummaryBlock } from './components';
 import { DetailsStep } from './DetailsStep';
 import { PartyStep } from './PartyStep';
@@ -77,16 +86,18 @@ export function CheckoutScreen() {
   const draftId = Number(params.draftId);
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
   const draft = useDraft(draftId);
+  // Незаконченное оформление читается из хранилища асинхронно — без него формы заполнять рано.
+  const progressReady = useCheckoutProgressHydrated();
 
   if (!signedIn) return <Redirect href="/sign-in" />;
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  if (draft.isPending || draft.isError) {
+  if (draft.isPending || draft.isError || !progressReady) {
     return (
       <Screen>
         <FlowHeader title={t('checkout.title')} onBack={back} />
-        {draft.isPending ? (
+        {!draft.isError ? (
           <SkeletonGroup label={t('common.loading')}>
             <Skeleton height={56} radius={radii.input} />
             <Skeleton height={56} radius={radii.input} />
@@ -122,6 +133,9 @@ export function CheckoutScreen() {
   return <CheckoutFlow draft={draft.data} onExit={back} />;
 }
 
+/** Сохранённая сторона без ИИН/БИН → поля формы; ИИН/БИН — из черновика или профиля. */
+const restoreParty = (saved: SavedParty, taxId: string): PartyFormValues => ({ ...saved, taxId });
+
 function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -129,66 +143,139 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
   const addresses = useAddressBook(true).data ?? [];
   const submit = useSubmitShipment(draft.draft_id);
   const recalc = useCseRecalc(draft.draft_id);
-  const [step, setStep] = useState<CheckoutStep>('sender');
-  const [prevProgress, setPrevProgress] = useState(0.25);
+  // Введённое раньше (вышли «назад» или закрыли приложение) — продолжаем с того же шага.
+  const [saved] = useState(() => savedProgress(draft.draft_id));
+  const saveProgress = useCheckoutProgress((s) => s.save);
+  const clearProgress = useCheckoutProgress((s) => s.clear);
+  const [step, setStep] = useState<CheckoutStep>(saved?.step ?? 'sender');
+  const [prevProgress, setPrevProgress] = useState(saved ? PROGRESS[saved.step] : 0.25);
   const [consent, setConsent] = useState(false);
   const [consentError, setConsentError] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const sender = useForm<PartyFormValues>({
     resolver: zodResolver(partySchema),
-    defaultValues: initialSender(draft, profile),
+    defaultValues: saved
+      ? restoreParty(saved.sender, initialSender(draft, profile).taxId)
+      : initialSender(draft, profile),
   });
   const recipient = useForm<PartyFormValues>({
     resolver: zodResolver(partySchema),
-    defaultValues: initialRecipient(draft),
+    defaultValues: saved
+      ? restoreParty(saved.recipient, initialRecipient(draft).taxId)
+      : initialRecipient(draft),
   });
   const details = useForm<DetailsFormValues>({
     resolver: zodResolver(detailsSchema),
-    defaultValues: initialDetails(draft),
+    // Прогресс из прошлой версии приложения может не знать новых полей — дополняем из черновика.
+    defaultValues: saved
+      ? withFreshPickup({ ...initialDetails(draft), ...saved.details })
+      : initialDetails(draft),
   });
 
-  // Профиль приходит позже черновика — подставляем контакт отправителя, пока его не трогали.
+  // Профиль приходит позже черновика — подставляем контакт отправителя, пока его не трогали;
+  // в восстановленной форме — только ИИН/БИН, который на устройстве не хранится.
   useEffect(() => {
-    if (profile && !draft.sender && !sender.formState.isDirty) {
+    if (!profile || draft.sender) return;
+    if (!saved && !sender.formState.isDirty) {
       sender.reset(initialSender(draft, profile));
+    } else if (saved && !sender.getValues('taxId') && profile.tax_id) {
+      sender.setValue('taxId', profile.tax_id);
     }
-  }, [profile, draft, sender]);
+  }, [profile, draft, sender, saved]);
 
-  // CSE: цена зависит от страховки и объявленной ценности — пересчёт через 500 мс после изменения.
-  const [insurance, declaredValue] = useWatch({
+  const remember = useCallback(
+    (at: CheckoutStep) =>
+      saveProgress(draft.draft_id, {
+        step: at,
+        sender: sender.getValues(),
+        recipient: recipient.getValues(),
+        details: details.getValues(),
+      }),
+    [saveProgress, draft.draft_id, sender, recipient, details],
+  );
+
+  // Приложение ушло в фон — его могут выгрузить: сохраняем текущий шаг.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') remember(step);
+    });
+    return () => sub.remove();
+  }, [remember, step]);
+
+  // CSE: цена зависит от страховки, объявленной ценности и пунктов CSE — пересчёт через 500 мс после изменения.
+  const [insurance, declaredValue, senderPvz, recipientPvz] = useWatch({
     control: details.control,
-    name: ['insurance', 'declaredValue'],
+    name: ['insurance', 'declaredValue', 'senderPvz', 'recipientPvz'],
   });
+  const delivery = deliveryType({ senderPvz, recipientPvz }, isCse(draft.carrier_code_snapshot));
   const cse = isCse(draft.carrier_code_snapshot);
   const recalcMutate = recalc.mutate;
+  // Последняя пересчитанная цена держится, пока идёт следующий запрос, — итог не мигает к базовой.
+  const [recalculatedPrice, setRecalculatedPrice] = useState<number | null>(null);
+  // Ответ на устаревший запрос (клиент уже изменил поля) не применяем: важен только последний.
+  const recalcSeq = useRef(0);
   useEffect(() => {
     if (!cse) return;
-    const timer = setTimeout(
-      () =>
-        recalcMutate({
-          delivery_type: 'door_to_door',
+    // Сумму с ошибкой не отправляем — поле подсветит проверка формы.
+    if (declaredValue.trim() && !Number.isFinite(toAmount(declaredValue))) return;
+    const timer = setTimeout(() => {
+      const seq = ++recalcSeq.current;
+      recalcMutate(
+        {
+          delivery_type: delivery,
           insurance,
           declared_value: toAmount(declaredValue),
-        }),
-      500,
-    );
+        },
+        {
+          onSuccess: (data) => {
+            if (seq === recalcSeq.current) {
+              setRecalculatedPrice(data.recalculated ? Number(data.price) : null);
+            }
+          },
+          // Ошибка или «не пересчитано» — показываем цену черновика (ТЗ 5.6).
+          onError: () => {
+            if (seq === recalcSeq.current) setRecalculatedPrice(null);
+          },
+        },
+      );
+    }, 500);
     return () => clearTimeout(timer);
-  }, [cse, insurance, declaredValue, recalcMutate]);
+  }, [cse, insurance, declaredValue, delivery, recalcMutate]);
 
   const base = Number(draft.price_snapshot);
-  const recalculated =
-    cse && recalc.data?.recalculated && !recalc.isPending ? Number(recalc.data.price) : null;
+  const recalculated = cse ? recalculatedPrice : null;
   const total = recalculated ?? base;
   const changed = recalculated !== null && Math.round(recalculated) !== Math.round(base);
 
   const index = STEPS.indexOf(step);
   const go = (next: CheckoutStep) => {
+    remember(next);
     setPrevProgress(PROGRESS[step]);
     setStep(next);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
-  const goBack = () => (index === 0 ? onExit() : go(STEPS[index - 1]!));
+  const goBack = () => {
+    if (index > 0) return go(STEPS[index - 1]!);
+    remember('sender');
+    onExit();
+  };
+
+  // Системная «Назад» на Android — на предыдущий шаг, а не закрыть оформление целиком.
+  // (На iOS свайп назад для этого экрана выключен в app/_layout.tsx.)
+  const goBackRef = useRef(goBack);
+  useEffect(() => {
+    goBackRef.current = goBack;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        goBackRef.current();
+        return true;
+      });
+      return () => sub.remove();
+    }, []),
+  );
 
   const next = async () => {
     if (step === 'sender') {
@@ -216,6 +303,7 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
           }),
         );
         haptics.success();
+        clearProgress(draft.draft_id);
         router.replace({
           pathname: '/payment/[draftId]',
           params: { draftId: String(draft.draft_id) },
@@ -270,7 +358,11 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
         ) : step === 'recipient' ? (
           <PartyStep key="recipient" form={recipient} addresses={addresses} />
         ) : step === 'details' ? (
-          <DetailsStep form={details} pickup={supportsPickup(draft.carrier_code_snapshot)} />
+          <DetailsStep
+            form={details}
+            pickup={supportsPickup(draft.carrier_code_snapshot)}
+            cse={cse ? { from: draft.from_city_snapshot, to: draft.to_city_snapshot } : undefined}
+          />
         ) : (
           <Review
             draft={draft}
@@ -394,7 +486,19 @@ function Review({
               {extras.join(' · ')}
             </Text>
           ) : null}
-          {supportsPickup(draft.carrier_code_snapshot) && d.pickupRequested ? (
+          {isCse(draft.carrier_code_snapshot) && d.senderPvz ? (
+            <Text variant="label" tone="muted">
+              {t('checkout.pvz.reviewHandover', { address: d.senderPvzAddress || '—' })}
+            </Text>
+          ) : null}
+          {isCse(draft.carrier_code_snapshot) && d.recipientPvz ? (
+            <Text variant="label" tone="muted">
+              {t('checkout.pvz.reviewReceive', { address: d.recipientPvzAddress || '—' })}
+            </Text>
+          ) : null}
+          {supportsPickup(draft.carrier_code_snapshot) &&
+          d.pickupRequested &&
+          !(isCse(draft.carrier_code_snapshot) && d.senderPvz) ? (
             <Text variant="label" tone="muted">
               {t('checkout.pickupSummary', {
                 date: formatDate(new Date(`${d.pickupDate}T12:00:00`), locale),

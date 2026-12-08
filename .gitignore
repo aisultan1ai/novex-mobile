@@ -5,18 +5,46 @@ node_modules/
 
 # Expo
 .expo/
+.expo-shared/
 dist/
 web-build/
 expo-env.d.ts
 
-# Native
+# generated native folders (Continuous Native Generation — не коммитим)
+/ios
+/android
 .kotlin/
 *.orig.*
+
+# build artifacts (eas build --local и т. п.)
+*.apk
+*.aab
+*.ipa
+*.app
+*.dSYM.zip
+build-*.tar.gz
+
+# signing keys & credentials — только в EAS, никогда в репозитории
 *.jks
+*.keystore
 *.p8
 *.p12
 *.key
+*.pem
 *.mobileprovision
+credentials.json
+credentials/
+google-services.json
+GoogleService-Info.plist
+
+# env files — в репозитории только .env.example
+.env
+.env.*
+!.env.example
+
+# Sentry (токен загрузки source maps)
+sentry.properties
+.env.sentry-build-plugin
 
 # Metro
 .metro-health-check*
@@ -27,30 +55,30 @@ yarn-debug.*
 yarn-error.*
 *.log
 
+# test / lint caches
+coverage/
+.eslintcache
+*.tsbuildinfo
+
 # OS
 .DS_Store
 Thumbs.db
 desktop.ini
-*.pem
-
-# local env files
-.env*.local
-
-# typescript
-*.tsbuildinfo
-
-# generated native folders
-/ios
-/android
 
 # IDE / editors
 .idea/
 .vscode/
+.fleet/
+.zed/
 *.iml
 *.swp
 *.swo
 
-# local tooling
+# Claude Code и другие AI-инструменты (локальные настройки, память, временные файлы)
 .claude/
-coverage/
+CLAUDE.local.md
+.mcp.json
+.canvas-tmp/
+.cursor/
+.windsurf/
 skills-lock.json

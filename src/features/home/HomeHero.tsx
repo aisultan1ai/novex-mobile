@@ -29,6 +29,7 @@ import {
   useColors,
 } from '@/ui';
 
+import { orderHref } from '@/features/orders/orderActions';
 import { shipmentStage, useActiveShipment, type ActiveShipment } from './useActiveShipment';
 
 /** Насколько белый лист расчёта наезжает на navy-шапку. */
@@ -88,15 +89,13 @@ export function HomeHero() {
           onMore={() => router.push('/orders')}
           onPress={() => {
             haptics.select();
-            if (shipment.trackingNumber) {
+            // Свой заказ — экран заказа (или оформление черновика); отслеживаемый по номеру — трекинг.
+            if (shipment.draftId != null) {
+              router.push(orderHref({ draft_id: shipment.draftId, status: shipment.status }));
+            } else if (shipment.trackingNumber) {
               router.push({
                 pathname: '/tracking/[number]',
                 params: { number: shipment.trackingNumber },
-              });
-            } else if (shipment.draftId != null) {
-              router.push({
-                pathname: '/checkout/[draftId]',
-                params: { draftId: String(shipment.draftId) },
               });
             }
           }}

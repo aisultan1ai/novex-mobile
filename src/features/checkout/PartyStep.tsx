@@ -23,9 +23,15 @@ type AddressEntry = components['schemas']['AddressEntryResponse'];
 export function PartyStep({
   form,
   addresses,
+  cityLocked = true,
+  showSaveToBook = true,
 }: {
   form: UseFormReturn<PartyFormValues>;
   addresses: AddressEntry[];
+  /** В оформлении город задан маршрутом; в адресной книге — выбирается. */
+  cityLocked?: boolean;
+  /** «Сохранить в адресную книгу» — не нужен, когда запись и так создаётся в книге. */
+  showSaveToBook?: boolean;
 }) {
   const { t } = useTranslation();
   const { control, formState, getValues, reset } = form;
@@ -118,21 +124,23 @@ export function PartyStep({
 
       <AddressFields
         form={form as unknown as UseFormReturn<AddressFormValues>}
-        cityLocked
+        cityLocked={cityLocked}
         onPhone={(phone) => form.setValue('phone', formatPhone(phone), { shouldDirty: true })}
       />
 
-      <Controller
-        control={control}
-        name="saveToBook"
-        render={({ field }) => (
-          <ToggleRow
-            title={t('checkout.saveToBook')}
-            value={field.value}
-            onChange={field.onChange}
-          />
-        )}
-      />
+      {showSaveToBook ? (
+        <Controller
+          control={control}
+          name="saveToBook"
+          render={({ field }) => (
+            <ToggleRow
+              title={t('checkout.saveToBook')}
+              value={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
+      ) : null}
     </View>
   );
 }

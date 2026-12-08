@@ -3,6 +3,7 @@ import { Bell, House, Package, UserRound } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useHasUnread } from '@/features/notifications/useNotifications';
+import { usePushNotifications } from '@/features/push/push';
 import { useSettingsHydrated, useSettingsStore } from '@/store/settings';
 import { TabBar, type TabBarItem } from '@/ui/TabBar';
 
@@ -15,6 +16,8 @@ export default function TabLayout() {
   const hasUnread = useHasUnread();
   const hydrated = useSettingsHydrated();
   const onboardingSeen = useSettingsStore((s) => s.onboardingSeen);
+  // Внутри навигации: нажатие на push открывает заказ, когда стек уже готов.
+  usePushNotifications();
 
   const items: Record<string, TabBarItem> = {
     index: { icon: House, label: t('tabs.home') },

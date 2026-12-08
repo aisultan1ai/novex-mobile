@@ -3,6 +3,7 @@ import {
   initialDetails,
   initialRecipient,
   initialSender,
+  isPickupDayAvailable,
   isoDay,
   partySchema,
   pickupDays,
@@ -73,6 +74,14 @@ describe('оформление: проверка полей', () => {
     const r = detailsSchema.safeParse(details({ pickupRequested: true }));
     expect(r.success).toBe(false);
     expect(r.error!.issues.map((i) => i.path[0])).toEqual(['pickupDate', 'pickupSlot']);
+  });
+
+  it('объявленная ценность из черновика — без округления', () => {
+    const withValue = {
+      ...draft,
+      packages: [{ ...draft.packages[0]!, declared_value: '1500.50' }],
+    } as OrderDraft;
+    expect(initialDetails(withValue).declaredValue).toBe('1500.5');
   });
 
   it('объявленная ценность — только сумма цифрами', () => {
@@ -151,6 +160,25 @@ describe('дни вызова курьера', () => {
     // 2026-11-21 — суббота: следующий день (вс) пропускаем.
     const days = pickupDays(new Date(2026, 10, 21, 15), 3).map(isoDay);
     expect(days).toEqual(['2026-11-23', '2026-11-24', '2026-11-25']);
+  });
+
+  it('прошедшая дата из черновика сбрасывается и не проходит проверку', () => {
+    const now = new Date(2026, 10, 21, 15);
+    expect(isPickupDayAvailable('2026-11-23', now)).toBe(true);
+    expect(isPickupDayAvailable('2026-11-20', now)).toBe(false);
+
+    const stale = { ...draft, pickup_requested: true, pickup_date: '2026-11-20' } as OrderDraft;
+    expect(initialDetails(stale, now).pickupDate).toBe('');
+
+    const past = details({
+      pickupRequested: true,
+      pickupDate: '2020-01-01',
+      pickupSlot: '09:00-13:00',
+    });
+    expect(detailsSchema.safeParse(past).success).toBe(false);
+    const next = isoDay(pickupDays()[0]!);
+    const ok = details({ pickupRequested: true, pickupDate: next, pickupSlot: '09:00-13:00' });
+    expect(detailsSchema.safeParse(ok).success).toBe(true);
   });
 });
 

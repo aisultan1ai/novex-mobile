@@ -88,6 +88,12 @@ export function QuoteScreen() {
     });
   }, [form]);
 
+  // «Повторить заказ» с экрана заказа: маршрут и параметры посылки — в форму.
+  const prefillKey = useQuoteDraft((s) => s.prefillKey);
+  useEffect(() => {
+    if (prefillKey > 0) form.reset(useQuoteDraft.getState().form);
+  }, [prefillKey, form]);
+
   const [shipmentType, widthCm, heightCm, depthCm] = useWatch({
     control,
     name: ['shipmentType', 'widthCm', 'heightCm', 'depthCm'],

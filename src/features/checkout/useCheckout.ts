@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from '@/api';
 import type { components } from '@/api/schema';
 import { orderKeys } from '@/features/orders/useOrders';
+import type { ProofFile } from '@/lib/proofImage';
 
 export type OrderDraft = components['schemas']['OrderDraftResponse'];
 export type ShipmentDetails = components['schemas']['UpdateShipmentDetailsRequest'];
@@ -11,11 +12,17 @@ export type BankDetails = components['schemas']['BankTransferDetails'];
 export const checkoutKeys = {
   draft: (id: number) => ['orders', 'draft', id] as const,
   payment: (id: number) => ['payments', 'transfer', id] as const,
-  paymentStatus: (id: number) => ['payments', 'status', id] as const,
 };
 
-/** Черновик заказа: данные отправления, цена, статус оформления. */
-export function useDraft(draftId: number) {
+/** Пока чек на проверке, статус заказа перечитываем раз в 15 с (только на открытом экране оплаты). */
+const REVIEW_POLL_MS = 15_000;
+
+/**
+ * Черновик заказа: данные отправления, цена, статус оформления.
+ * `pollReview` — опрашивать, пока статус payment_under_review. Решение оператора по чеку видно по
+ * статусу заказа (paid… или payment_rejected) — это значения из схемы, в отличие от статуса платежа.
+ */
+export function useDraft(draftId: number, { pollReview = false }: { pollReview?: boolean } = {}) {
   return useQuery({
     queryKey: checkoutKeys.draft(draftId),
     queryFn: () =>
@@ -23,6 +30,8 @@ export function useDraft(draftId: number) {
         api.GET('/api/v1/orders/drafts/{draft_id}', { params: { path: { draft_id: draftId } } }),
       ),
     enabled: Number.isFinite(draftId),
+    refetchInterval: (query) =>
+      pollReview && query.state.data?.status === 'payment_under_review' ? REVIEW_POLL_MS : false,
   });
 }
 
@@ -50,6 +59,18 @@ export function useSubmitShipment(draftId: number) {
       queryClient.setQueryData(checkoutKeys.draft(draftId), draft);
       void queryClient.invalidateQueries({ queryKey: orderKeys.list });
     },
+  });
+}
+
+export type Pvz = components['schemas']['PvzItem'];
+
+/** Пункты выдачи CSE в городе (сдать посылку самому или забрать её). Список меняется редко. */
+export function usePvzList(city: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['cse', 'pvz', city] as const,
+    queryFn: () => unwrap(api.GET('/api/v1/carriers/cse/pvz', { params: { query: { city } } })),
+    enabled: enabled && city.length > 0,
+    staleTime: 60 * 60_000,
   });
 }
 
@@ -88,37 +109,7 @@ export function useBankTransfer(draftId: number, enabled: boolean) {
   });
 }
 
-const FINAL_PAYMENT = [
-  'paid',
-  'dispatch_queued',
-  'sent_to_carrier',
-  'payment_rejected',
-  'failed',
-  'cancelled',
-];
-
-/** Статус платежа, пока чек на проверке: опрос раз в 15 с, только когда экран открыт. */
-export function usePaymentStatus(draftId: number, polling: boolean) {
-  return useQuery({
-    queryKey: checkoutKeys.paymentStatus(draftId),
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/v1/payments/orders/{draft_id}/payment-status', {
-          params: { path: { draft_id: draftId } },
-        }),
-      ),
-    enabled: polling,
-    // Решение принято (оплачено или отклонено) — опрос больше не нужен.
-    refetchInterval: (query) =>
-      polling && !FINAL_PAYMENT.includes(query.state.data?.status ?? '') ? 15_000 : false,
-  });
-}
-
-export interface ProofFile {
-  uri: string;
-  name: string;
-  mimeType: string;
-}
+export type { ProofFile };
 
 /** Загрузка чека (фото или PDF), multipart. */
 export function useUploadProof(draftId: number) {
@@ -137,10 +128,10 @@ export function useUploadProof(draftId: number) {
         }),
       );
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: checkoutKeys.draft(draftId) });
-      void queryClient.invalidateQueries({ queryKey: checkoutKeys.paymentStatus(draftId) });
+    // Ждём свежий статус (payment_under_review), чтобы экран сразу показал «чек на проверке».
+    onSuccess: async () => {
       void queryClient.invalidateQueries({ queryKey: orderKeys.list });
+      await queryClient.invalidateQueries({ queryKey: checkoutKeys.draft(draftId) });
     },
   });
 }

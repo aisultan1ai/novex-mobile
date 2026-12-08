@@ -15,6 +15,16 @@ const variants: Record<string, { name: string; idSuffix: string }> = {
 
 const variant = variants[APP_ENV] ?? variants.development!;
 
+// Universal Links / App Links (ТЗ 7): https://<домен>/tracking?track=… и /dashboard/orders/{id}
+// открываются в приложении (трекинг и экран заказа).
+// Домен задаётся при сборке (APP_LINK_HOST, без https://). Работает, когда на сайте лежат
+// apple-app-site-association и assetlinks.json (задача B6); пусто — только схема novex://.
+// Камеру используют два плагина (чек и сканер) — у iOS одна строка доступа, поэтому текст общий.
+const CAMERA_TEXT =
+  'Novex использует камеру, чтобы сфотографировать чек об оплате и отсканировать штрихкод трек-номера.';
+
+const APP_LINK_HOST = process.env.APP_LINK_HOST?.trim() || undefined;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: variant.name,
@@ -28,6 +38,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: BUNDLE_ID + variant.idSuffix,
     supportsTablet: false,
+    ...(APP_LINK_HOST ? { associatedDomains: [`applinks:${APP_LINK_HOST}`] } : {}),
   },
   android: {
     package: BUNDLE_ID + variant.idSuffix,
@@ -38,6 +49,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    ...(APP_LINK_HOST
+      ? {
+          intentFilters: [
+            {
+              action: 'VIEW',
+              autoVerify: true,
+              // Те же пути, что в assetlinks.json сайта (src/lib/appLinks.ts разбирает их в экраны).
+              data: ['/tracking', '/kz/tracking', '/dashboard/orders', '/kz/dashboard/orders'].map(
+                (pathPrefix) => ({ scheme: 'https', host: APP_LINK_HOST, pathPrefix }),
+              ),
+              category: ['BROWSABLE', 'DEFAULT'],
+            },
+          ],
+        }
+      : {}),
   },
   plugins: [
     'expo-router',
@@ -59,10 +85,26 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-image-picker',
       {
         photosPermission: 'Novex прикрепит фото чека об оплате к вашему заказу.',
-        cameraPermission: 'Novex сфотографирует чек об оплате для вашего заказа.',
+        cameraPermission: CAMERA_TEXT,
         microphonePermission: false,
       },
     ],
+    // Сканер трек-номера (ТЗ 10). Видео не снимаем — микрофон не нужен.
+    [
+      'expo-camera',
+      {
+        cameraPermission: CAMERA_TEXT,
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
+    // Вход по Face ID (ТЗ 5.2).
+    [
+      'expo-local-authentication',
+      { faceIDPermission: 'Novex использует Face ID, чтобы открыть приложение без пароля.' },
+    ],
+    // Push о статусах, оплате и отмене (задача B2).
+    ['expo-notifications', { color: '#0B2545' }],
     '@sentry/react-native',
   ],
   experiments: {

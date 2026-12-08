@@ -1,4 +1,4 @@
-import { Switch as RNSwitch, type SwitchProps as RNSwitchProps } from 'react-native';
+import { Platform, Switch as RNSwitch, type SwitchProps as RNSwitchProps } from 'react-native';
 
 import { useColors } from './theme';
 
@@ -15,6 +15,11 @@ export function Switch({ accessibilityLabel, ...rest }: SwitchProps) {
       accessibilityLabel={accessibilityLabel}
       trackColor={{ true: colors.strong, false: colors.lineStrong }}
       ios_backgroundColor={colors.lineStrong}
+      // Android по умолчанию красит ползунок системным бирюзовым, а выключенный почти сливается
+      // с дорожкой. Свои цвета: включён — на фоне navy/cyan, выключен — заметный серый.
+      thumbColor={
+        Platform.OS === 'android' ? (rest.value ? colors.onStrong : colors.textMuted) : undefined
+      }
       {...rest}
     />
   );

@@ -1,22 +1,31 @@
 import { useRouter } from 'expo-router';
 import {
+  Bell,
   BookUser,
+  Fingerprint,
   FileText,
   Globe,
+  KeyRound,
+  Layers,
+  LifeBuoy,
   LogOut,
   MailWarning,
   Moon,
   MonitorSmartphone,
   Palette,
+  ScanFace,
+  Trash2,
   UserRound,
 } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { logout, updateLocale } from '@/api/endpoints/auth';
 import { config } from '@/config';
 import type { Locale } from '@/api/client';
+import { authenticate, useBiometricSupport } from '@/features/biometrics/biometrics';
+import { useBiometricLabel } from '@/features/biometrics/BiometricGate';
 import { useOrders } from '@/features/orders/useOrders';
 import { formatMoney } from '@/lib/format';
 import { useSessionStore } from '@/store/session';
@@ -60,6 +69,16 @@ export function ProfileScreen() {
   const theme = useSettingsStore((s) => s.theme);
   const setTheme = useSettingsStore((s) => s.setTheme);
   const setLocale = useSettingsStore((s) => s.setLocale);
+  const biometricLock = useSettingsStore((s) => s.biometricLock);
+  const setBiometricLock = useSettingsStore((s) => s.setBiometricLock);
+  const biometrics = useBiometricSupport();
+  const biometricLabel = useBiometricLabel(biometrics?.kind);
+  const toggleBiometrics = async (on: boolean) => {
+    // Включение — только после успешной проверки; выключение — без неё.
+    if (!on || (await authenticate(t('biometrics.prompt'), t('common.cancel')))) {
+      setBiometricLock(on);
+    }
+  };
   const header = useCollapsingTitle(t('tabs.profile'));
   const [sheet, setSheet] = useState<'logout' | 'language' | null>(null);
 
@@ -143,17 +162,45 @@ export function ProfileScreen() {
               icon={UserRound}
               title={t('profile.personal')}
               value={profile.phone ?? undefined}
+              onPress={() => router.push('/profile/personal')}
             />
             <ListRow
               icon={BookUser}
               title={t('profile.addressBook')}
               value={addresses ? String(addresses.length) : undefined}
+              onPress={() => router.push('/profile/addresses')}
             />
             {isCompany ? (
               <ListRow
                 icon={FileText}
                 title={t('profile.contract')}
                 value={contract?.number ?? t('profile.noContract')}
+                onPress={() => router.push('/profile/contract')}
+              />
+            ) : null}
+            {isCompany ? (
+              <ListRow
+                icon={Layers}
+                title={t('profile.batches')}
+                onPress={() => router.push('/batches')}
+              />
+            ) : null}
+            <ListRow
+              icon={KeyRound}
+              title={t('profile.password')}
+              onPress={() => router.push('/profile/password')}
+            />
+            {biometrics?.available ? (
+              <ListRow
+                icon={biometrics.kind === 'fingerprint' ? Fingerprint : ScanFace}
+                title={t('biometrics.signIn', { method: biometricLabel })}
+                right={
+                  <Switch
+                    accessibilityLabel={t('biometrics.signIn', { method: biometricLabel })}
+                    value={biometricLock}
+                    onValueChange={(on) => void toggleBiometrics(on)}
+                  />
+                }
               />
             ) : null}
           </ListGroup>
@@ -189,6 +236,16 @@ export function ProfileScreen() {
             value={LANGUAGE_NAMES[locale]}
             onPress={() => setSheet('language')}
           />
+          <ListRow
+            icon={Bell}
+            title={t('profile.notifications')}
+            onPress={() => void Linking.openSettings()}
+          />
+          <ListRow
+            icon={LifeBuoy}
+            title={t('profile.support')}
+            onPress={() => router.push('/profile/support')}
+          />
           {/* Каталог дизайн-системы — для команды, в сторовой сборке его нет. */}
           {config.appEnv !== 'production' ? (
             <ListRow
@@ -206,6 +263,17 @@ export function ProfileScreen() {
             />
           ) : null}
         </ListGroup>
+
+        {signedIn ? (
+          <ListGroup>
+            <ListRow
+              icon={Trash2}
+              title={t('profile.deleteAccount')}
+              destructive
+              onPress={() => router.push('/profile/delete-account')}
+            />
+          </ListGroup>
+        ) : null}
       </ProfileScroll>
 
       <Sheet

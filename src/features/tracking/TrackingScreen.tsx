@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
@@ -80,6 +80,7 @@ export function TrackingScreen() {
   const number = normalizeTrackingNumber(params.number ?? '');
   const { query, state, events, isStale } = usePublicTracking(number);
   const [collapsed, setCollapsed] = useState(false);
+  const focused = useIsFocused();
   const locale = useLocale();
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/track'));
@@ -110,7 +111,7 @@ export function TrackingScreen() {
         <TrackingHeader collapsed={collapsed && !!state} title={headerTitle} onBack={close} />
       }
     >
-      <StatusBar style={collapsed || !state ? 'auto' : 'light'} />
+      {focused ? <StatusBar style={collapsed || !state ? 'auto' : 'light'} /> : null}
       {state ? (
         <ScrollView
           onScroll={onScroll}
@@ -270,7 +271,7 @@ function TrackingSheet({
   );
 }
 
-function TrackingHeader({
+export function TrackingHeader({
   collapsed,
   title,
   onBack,

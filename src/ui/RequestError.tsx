@@ -7,7 +7,11 @@ import { Text } from './Text';
 import { useColors } from './theme';
 import { radii, spacing } from './tokens';
 
-/** Ошибка запроса под формой: текст бэкенда как есть, для сети и лимита — свой (ТЗ 5.4). */
+/**
+ * Ошибка запроса под формой: текст бэкенда как есть, для сети — свой (ТЗ 5.4).
+ * Лимит: если сервер объяснил (например, «вход закрыт на 15 мин.»), показываем его текст,
+ * иначе — общее «подождите минуту».
+ */
 export function RequestError({ error }: { error: unknown }) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -18,7 +22,7 @@ export function RequestError({ error }: { error: unknown }) {
     apiError?.kind === 'network'
       ? t('state.offlineText')
       : apiError?.kind === 'rate_limit'
-        ? t('state.rateLimitText')
+        ? apiError.message || t('state.rateLimitText')
         : apiError?.message || t('state.errorText');
 
   return (

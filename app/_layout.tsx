@@ -15,19 +15,25 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '@/i18n';
+import { UpdateGate } from '@/features/appUpdate/UpdateScreen';
+import { BiometricGate } from '@/features/biometrics/BiometricGate';
 import { useBootstrapSession } from '@/features/session/useBootstrapSession';
 import { useSyncLocale } from '@/i18n/useSyncLocale';
 import { createQueryClient } from '@/lib/queryClient';
+import { bindPersistenceToSession, listenToNetwork } from '@/lib/queryPersist';
 import { initSentry, Sentry } from '@/lib/sentry';
+import { useSessionStore } from '@/store/session';
 import { useColors, useIsDark } from '@/ui';
 
 initSentry();
+listenToNetwork();
 void SplashScreen.preventAutoHideAsync();
 
 function RootLayout() {
@@ -47,6 +53,13 @@ function RootLayout() {
   const isDark = useIsDark();
   useSyncLocale();
   useBootstrapSession();
+  // Офлайн-кэш заказов (ТЗ 7): поднимается после входа и стирается при выходе.
+  useEffect(() => bindPersistenceToSession(queryClient, useSessionStore), [queryClient]);
+  // Фон окна — под тему. На Android стекло (таб-бар, шапки) подставляет его там, где под ним
+  // нечего размывать: с белым окном таб-бар в тёмной теме становился светло-серым.
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.background);
+  }, [colors.background]);
 
   // Шрифт не загрузился — показываем приложение на системном, а не висим на сплэше.
   const ready = fontsLoaded || !!fontError;
@@ -61,30 +74,38 @@ function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <StatusBar style={isDark ? 'light' : 'dark'} />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.background },
-            }}
-          >
-            {/* Гостевой режим: приложение открывается сразу на вкладках, вход — только по требованию. */}
-            <Stack.Screen name="(tabs)" />
-            {/* Первый запуск: онбординг и выбор языка (DESIGN-TZ 6.1), назад жестом не уйти. */}
-            <Stack.Screen
-              name="onboarding"
-              options={{ animation: 'fade', gestureEnabled: false }}
-            />
-            <Stack.Screen name="quote/[id]" />
-            <Stack.Screen name="checkout/[draftId]" />
-            <Stack.Screen name="payment/[draftId]" />
-            {/* После оплаты назад в оформление не вернуться. */}
-            <Stack.Screen name="order-placed" options={{ gestureEnabled: false }} />
-            <Stack.Screen name="track" />
-            <Stack.Screen name="tracking/[number]" />
-            {/* Вход и регистрация — одно модальное окно (Soft Wall поверх тарифов):
+          {/* Версия ниже минимальной (B4) — вместо приложения экран «Обновите приложение». */}
+          <UpdateGate>
+            <BiometricGate>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.background },
+                }}
+              >
+                {/* Гостевой режим: приложение открывается сразу на вкладках, вход — только по требованию. */}
+                <Stack.Screen name="(tabs)" />
+                {/* Первый запуск: онбординг и выбор языка (DESIGN-TZ 6.1), назад жестом не уйти. */}
+                <Stack.Screen
+                  name="onboarding"
+                  options={{ animation: 'fade', gestureEnabled: false }}
+                />
+                <Stack.Screen name="quote/[id]" />
+                {/* Шаги оформления листаются кнопкой «назад» в шапке — свайп закрыл бы всё оформление. */}
+                <Stack.Screen name="checkout/[draftId]" options={{ gestureEnabled: false }} />
+                <Stack.Screen name="payment/[draftId]" />
+                {/* После оплаты назад в оформление не вернуться. */}
+                <Stack.Screen name="order-placed" options={{ gestureEnabled: false }} />
+                <Stack.Screen name="order/[id]" />
+                <Stack.Screen name="track" />
+                <Stack.Screen name="tracking/[number]" />
+                <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
+                {/* Вход и регистрация — одно модальное окно (Soft Wall поверх тарифов):
                 после входа экран под ним продолжает оформление. */}
-            <Stack.Screen name="(auth)" options={{ presentation: 'modal' }} />
-          </Stack>
+                <Stack.Screen name="(auth)" options={{ presentation: 'modal' }} />
+              </Stack>
+            </BiometricGate>
+          </UpdateGate>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

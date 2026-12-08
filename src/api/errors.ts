@@ -1,3 +1,5 @@
+import i18n from '@/i18n';
+
 import type { components } from './schema';
 
 type ValidationError = components['schemas']['ValidationError'];
@@ -51,7 +53,7 @@ export class ApiError extends Error {
       for (const item of detail as ValidationError[]) {
         const field = item.loc[item.loc.length - 1];
         if (field !== undefined && !(String(field) in fieldErrors)) {
-          fieldErrors[String(field)] = item.msg;
+          fieldErrors[String(field)] = fieldMessage(String(field), item.msg);
         }
       }
       return new ApiError('validation', status, '', fieldErrors);
@@ -63,6 +65,20 @@ export class ApiError extends Error {
     if (status >= 500) return new ApiError('server', status, message);
     return new ApiError('http', status, message);
   }
+}
+
+const PYDANTIC_PREFIX = 'Value error, ';
+const CYRILLIC = /[Ѐ-ӿ]/;
+
+/**
+ * Текст ошибки поля для пользователя. Свои сообщения бэкенда приходят с английским префиксом
+ * Pydantic («Value error, …») — убираем его. Встроенные проверки Pydantic пишут по-английски
+ * («value is not a valid email address…») — такие заменяем своим текстом.
+ */
+export function fieldMessage(field: string, msg: string): string {
+  const body = msg.startsWith(PYDANTIC_PREFIX) ? msg.slice(PYDANTIC_PREFIX.length) : msg;
+  if (CYRILLIC.test(body)) return body;
+  return i18n.t(field === 'email' ? 'validation.email' : 'validation.invalid');
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

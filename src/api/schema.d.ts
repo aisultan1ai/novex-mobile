@@ -192,6 +192,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mobile/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Вход в приложение: access- и refresh-токен в ответе */
+        post: operations["mobile_login_api_v1_mobile_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Новая пара токенов; старый refresh-токен сразу перестаёт работать */
+        post: operations["mobile_refresh_api_v1_mobile_auth_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Выход только с этого устройства; push на него больше не приходят */
+        post: operations["mobile_logout_api_v1_mobile_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Зарегистрировать устройство для push */
+        post: operations["register_device_api_v1_devices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Отключить push на устройстве */
+        delete: operations["unregister_device_api_v1_devices__device_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/app/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Настройки мобильного приложения */
+        get: operations["get_app_config_api_v1_app_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile": {
         parameters: {
             query?: never;
@@ -203,7 +305,11 @@ export interface paths {
         get: operations["get_profile_api_v1_profile_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Удалить аккаунт (подтверждение паролем)
+         * @description Обезличивает личные данные, отменяет неоплаченные заказы и закрывает все сессии. 409 — есть заказы в работе или долг по договору (текст объясняет, что сделать). 400 — неверный пароль.
+         */
+        delete: operations["delete_account_api_v1_profile_delete"];
         options?: never;
         head?: never;
         /** Update Profile */
@@ -504,7 +610,8 @@ export interface paths {
         /** История трекинга заказа */
         get: operations["get_order_tracking_api_v1_orders__draft_id__tracking_get"];
         put?: never;
-        post?: never;
+        /** Добавить событие трекинга (admin) */
+        post: operations["add_tracking_event_api_v1_orders__draft_id__tracking_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -784,6 +891,1313 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/carriers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Carriers */
+        get: operations["list_carriers_api_v1_admin_carriers_get"];
+        put?: never;
+        /** Create Carrier */
+        post: operations["create_carrier_api_v1_admin_carriers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Carrier */
+        get: operations["get_carrier_api_v1_admin_carriers__carrier_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Carrier */
+        patch: operations["update_carrier_api_v1_admin_carriers__carrier_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Services */
+        get: operations["list_services_api_v1_admin_carriers__carrier_id__services_get"];
+        put?: never;
+        /** Create Service */
+        post: operations["create_service_api_v1_admin_carriers__carrier_id__services_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/services/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Service */
+        patch: operations["update_service_api_v1_admin_carriers__carrier_id__services__service_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/services/{service_id}/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rates */
+        get: operations["list_rates_api_v1_admin_carriers__carrier_id__services__service_id__rates_get"];
+        put?: never;
+        /** Add Rate */
+        post: operations["add_rate_api_v1_admin_carriers__carrier_id__services__service_id__rates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/services/{service_id}/rates/{rate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Rate */
+        delete: operations["delete_rate_api_v1_admin_carriers__carrier_id__services__service_id__rates__rate_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Rate */
+        patch: operations["update_rate_api_v1_admin_carriers__carrier_id__services__service_id__rates__rate_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/services/{service_id}/rates/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Tariff Grid
+         * @description Загрузить тарифную сетку из JSON-файла.
+         *     Формат: список объектов с полями zone, weight_from_kg, weight_to_kg,
+         *     base_price, per_unit_price, per_unit_weight_kg,
+         *     currency, eta_days_min, eta_days_max.
+         *     Заменяет все активные строки для данного тарифа.
+         */
+        post: operations["upload_tariff_grid_api_v1_admin_carriers__carrier_id__services__service_id__rates_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Zone Cities */
+        get: operations["list_zone_cities_api_v1_admin_carriers__carrier_id__cities_get"];
+        put?: never;
+        /** Add Zone City */
+        post: operations["add_zone_city_api_v1_admin_carriers__carrier_id__cities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Carrier Accounts
+         * @description Список пользователей-сотрудников этого перевозчика (по carrier_profiles).
+         */
+        get: operations["list_carrier_accounts_api_v1_admin_carriers__carrier_id__accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Carrier Account */
+        post: operations["create_carrier_account_api_v1_admin_carriers__carrier_id__account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/integration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Настройки интеграции перевозчика */
+        get: operations["get_integration_api_v1_admin_carriers__carrier_id__integration_get"];
+        /** Обновить настройки интеграции */
+        put: operations["update_integration_api_v1_admin_carriers__carrier_id__integration_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/integration/regenerate-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Сгенерировать новый webhook secret */
+        post: operations["regenerate_integration_secret_api_v1_admin_carriers__carrier_id__integration_regenerate_secret_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/integration/test-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отправить тестовый заказ на push_url */
+        post: operations["test_integration_webhook_api_v1_admin_carriers__carrier_id__integration_test_webhook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/{carrier_id}/integration/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Журнал интеграционных событий */
+        get: operations["get_integration_logs_api_v1_admin_carriers__carrier_id__integration_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cancellation-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Requests */
+        get: operations["list_requests_api_v1_admin_cancellation_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cancellation-requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Request */
+        get: operations["get_request_api_v1_admin_cancellation_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cancellation-requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Request */
+        post: operations["approve_request_api_v1_admin_cancellation_requests__request_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cancellation-requests/{request_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Request */
+        post: operations["reject_request_api_v1_admin_cancellation_requests__request_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cancellation-requests/{request_id}/retry-api": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Api */
+        post: operations["retry_api_api_v1_admin_cancellation_requests__request_id__retry_api_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Users */
+        get: operations["list_users_api_v1_admin_users_get"];
+        put?: never;
+        /** Create User */
+        post: operations["create_user_api_v1_admin_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_api_v1_admin_users_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User */
+        get: operations["get_user_api_v1_admin_users__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update User */
+        patch: operations["update_user_api_v1_admin_users__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/orders/dispatch-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dispatch Queue */
+        get: operations["get_dispatch_queue_api_v1_admin_orders_dispatch_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Work Counters
+         * @description Counters for the admin / operator workspace (audit 2026-10-04, T6).
+         */
+        get: operations["get_work_counters_api_v1_admin_orders_counters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All Orders */
+        get: operations["list_all_orders_api_v1_admin_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Экспорт заказов в Excel
+         * @description XLSX-выгрузка заказов с теми же фильтрами, что и список.
+         *
+         *     Rate-limit: 10 экспортов в час на IP. Хард-кап MAX_EXPORT_ROWS (50k)
+         *     защищает от «выгрузить всё за 3 года».
+         */
+        get: operations["export_orders_api_v1_admin_orders_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Order */
+        get: operations["get_order_api_v1_admin_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Order Tracking Admin
+         * @description История трекинга для админа/оператора (без проверки owner).
+         */
+        get: operations["get_order_tracking_admin_api_v1_admin_orders__order_id__tracking_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Order Status */
+        patch: operations["update_order_status_api_v1_admin_orders__order_id__status_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{draft_id}/retry-dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Dispatch */
+        post: operations["retry_dispatch_api_v1_admin_orders__draft_id__retry_dispatch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{draft_id}/retry-pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Azimuth Pickup
+         * @description Retry ONLY the Azimuth /order-courier step for an order.
+         *
+         *     Used when create_invoice succeeded but schedule_pickup failed — retrying
+         *     the whole dispatch would create a duplicate waybill, so we expose a
+         *     scoped retry that only touches the pickup call. Idempotent: refuses if
+         *     pickup_scheduled_azimuth_id is already set.
+         */
+        post: operations["retry_azimuth_pickup_api_v1_admin_orders__draft_id__retry_pickup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/refresh-waybill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Waybill */
+        post: operations["refresh_waybill_api_v1_admin_orders__order_id__refresh_waybill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{draft_id}/mark-dispatched": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Dispatched */
+        post: operations["mark_dispatched_api_v1_admin_orders__draft_id__mark_dispatched_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{order_id}/orphan-waybill/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Orphan Waybill
+         * @description Staff confirms the leftover waybill (after a failed reschedule cancel)
+         *     was cancelled with the carrier by hand — clears the warning.
+         */
+        post: operations["resolve_orphan_waybill_api_v1_admin_orders__order_id__orphan_waybill_resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список комиссий */
+        get: operations["list_commissions_api_v1_admin_commissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commissions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Экспорт комиссий в Excel
+         * @description XLSX-выгрузка списка комиссий (flat, начисления и возвраты отдельными
+         *     строками, возвраты — отрицательные, чтобы автосумма Excel сошлась).
+         */
+        get: operations["export_commissions_api_v1_admin_commissions_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commissions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Итоги по комиссиям */
+        get: operations["commissions_summary_api_v1_admin_commissions_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Настройки платформы */
+        get: operations["get_settings_api_v1_admin_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Обновить настройки */
+        patch: operations["update_settings_api_v1_admin_settings_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/carrier-webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Carrier Webhooks */
+        get: operations["list_carrier_webhooks_api_v1_admin_carrier_webhooks_get"];
+        put?: never;
+        /** Create Carrier Webhook */
+        post: operations["create_carrier_webhook_api_v1_admin_carrier_webhooks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carrier-webhooks/{carrier_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Carrier Webhook */
+        get: operations["get_carrier_webhook_api_v1_admin_carrier_webhooks__carrier_code__get"];
+        put?: never;
+        post?: never;
+        /** Delete Carrier Webhook */
+        delete: operations["delete_carrier_webhook_api_v1_admin_carrier_webhooks__carrier_code__delete"];
+        options?: never;
+        head?: never;
+        /** Update Carrier Webhook */
+        patch: operations["update_carrier_webhook_api_v1_admin_carrier_webhooks__carrier_code__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/carrier-webhooks/{carrier_code}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Carrier Webhook */
+        post: operations["test_carrier_webhook_api_v1_admin_carrier_webhooks__carrier_code__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список оплат */
+        get: operations["list_payments_api_v1_admin_payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Детали оплаты */
+        get: operations["get_payment_api_v1_admin_payments__payment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payments/{payment_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Подтвердить оплату */
+        post: operations["approve_payment_api_v1_admin_payments__payment_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payments/{payment_id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Оформить возврат средств */
+        post: operations["refund_payment_api_v1_admin_payments__payment_id__refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payments/{payment_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отклонить оплату */
+        post: operations["reject_payment_api_v1_admin_payments__payment_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/tariff-requests/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Можно ли подавать заявки и действующие сетки услуг */
+        get: operations["settings_api_v1_carrier_tariff_requests_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/tariff-requests/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Действующая сегодня сетка услуги */
+        get: operations["current_grid_api_v1_carrier_tariff_requests_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/tariff-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Мои заявки на тариф */
+        get: operations["list_requests_api_v1_carrier_tariff_requests_get"];
+        put?: never;
+        /** Подать заявку на изменение тарифа */
+        post: operations["create_request_api_v1_carrier_tariff_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/tariff-requests/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отозвать заявку */
+        post: operations["withdraw_api_v1_carrier_tariff_requests__request_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/tariff-requests/grid.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Скачать действующую сетку услуги в Excel */
+        get: operations["download_grid_api_v1_carrier_tariff_requests_grid_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/tariff-requests/parse-excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Прочитать сетку из Excel */
+        post: operations["parse_excel_api_v1_carrier_tariff_requests_parse_excel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["get_me_api_v1_carrier_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/integration-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Integration Config
+         * @description Returns full integration configuration for both push and pull methods.
+         */
+        get: operations["get_integration_config_api_v1_carrier_integration_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/integration-config/regenerate-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate Secret
+         * @description Regenerate webhook secret. Returns the new secret once (store it safely).
+         */
+        post: operations["regenerate_secret_api_v1_carrier_integration_config_regenerate_secret_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список услуг перевозчика (read-only) */
+        get: operations["list_own_services_api_v1_carrier_services_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/services/{service_id}/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Действующая тарифная сетка услуги (read-only) */
+        get: operations["list_own_rates_api_v1_carrier_services__service_id__rates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/orders/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Экспорт заказов перевозчика в Excel
+         * @description XLSX-выгрузка заказов, доступных перевозчику. Скоуп совпадает со
+         *     списком: только carrier.code и статусы _CARRIER_VISIBLE_STATUSES.
+         */
+        get: operations["export_carrier_orders_api_v1_carrier_orders_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список заказов перевозчика */
+        get: operations["list_orders_api_v1_carrier_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Детали заказа */
+        get: operations["get_order_api_v1_carrier_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/orders/{order_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Принять заказ */
+        post: operations["accept_order_api_v1_carrier_orders__order_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/orders/{order_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отклонить заказ */
+        post: operations["reject_order_api_v1_carrier_orders__order_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/orders/{order_id}/pod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Загрузить подтверждение доставки (POD) */
+        post: operations["upload_pod_api_v1_carrier_orders__order_id__pod_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/commissions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Экспорт комиссий перевозчика в Excel
+         * @description XLSX-выгрузка комиссий перевозчика. Скрываем сумму комиссии Novex,
+         *     показываем только выплату перевозчику + сумму заказа.
+         */
+        get: operations["export_carrier_commissions_api_v1_carrier_commissions_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/commissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список комиссий по своим заказам */
+        get: operations["list_own_commissions_api_v1_carrier_commissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/commissions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Итоги по комиссиям */
+        get: operations["own_commissions_summary_api_v1_carrier_commissions_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/commissions/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Текущая ставка комиссии (установлена админом, read-only) */
+        get: operations["own_commission_config_api_v1_carrier_commissions_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/reviews/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Средняя оценка и количество отзывов по своим заказам */
+        get: operations["own_reviews_summary_api_v1_carrier_reviews_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список отзывов клиентов по своим заказам */
+        get: operations["own_reviews_list_api_v1_carrier_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/cancellation-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Заявки на отмену — свои (по carrier_code) */
+        get: operations["list_own_cancellation_requests_api_v1_carrier_cancellation_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/cancellation-requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Own Cancellation Request */
+        get: operations["get_own_cancellation_request_api_v1_carrier_cancellation_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/cancellation-requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Own Cancellation Request */
+        post: operations["approve_own_cancellation_request_api_v1_carrier_cancellation_requests__request_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carrier/cancellation-requests/{request_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Own Cancellation Request */
+        post: operations["reject_own_cancellation_request_api_v1_carrier_cancellation_requests__request_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{order_draft_id}/review": {
         parameters: {
             query?: never;
@@ -802,6 +2216,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список отзывов (только для администратора) */
+        get: operations["list_reviews_api_v1_admin_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Средний рейтинг по перевозчикам */
+        get: operations["get_ratings_summary_api_v1_admin_reviews_ratings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{order_draft_id}/label": {
         parameters: {
             query?: never;
@@ -811,6 +2259,435 @@ export interface paths {
         };
         /** Скачать накладную (PDF) */
         get: operations["download_label_api_v1_orders__order_draft_id__label_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commission-configs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Configs */
+        get: operations["list_configs_api_v1_admin_commission_configs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/commission-configs/{carrier_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Config */
+        get: operations["get_config_api_v1_admin_commission_configs__carrier_code__get"];
+        /** Upsert Config */
+        put: operations["upsert_config_api_v1_admin_commission_configs__carrier_code__put"];
+        post?: never;
+        /** Delete Config */
+        delete: operations["delete_config_api_v1_admin_commission_configs__carrier_code__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carrier-api": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All */
+        get: operations["list_all_api_v1_admin_carrier_api_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carrier-api/supported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Supported
+         * @description Список перевозчиков, для которых реализован API-клиент.
+         */
+        get: operations["list_supported_api_v1_admin_carrier_api_supported_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carrier-api/{carrier_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Credentials */
+        get: operations["get_credentials_api_v1_admin_carrier_api__carrier_code__get"];
+        put?: never;
+        /** Upsert Credentials */
+        post: operations["upsert_credentials_api_v1_admin_carrier_api__carrier_code__post"];
+        /** Delete Credentials */
+        delete: operations["delete_credentials_api_v1_admin_carrier_api__carrier_code__delete"];
+        options?: never;
+        head?: never;
+        /** Update Credentials */
+        patch: operations["update_credentials_api_v1_admin_carrier_api__carrier_code__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/carrier-api/azimuth/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Probe Azimuth Regions
+         * @description Read-only probe of Azimuth's /regions endpoint.
+         *
+         *     Returns the raw JSON body as Azimuth sent it — used to inspect the actual
+         *     response shape before we design a local schema for storing Azimuth city
+         *     mappings. Safe: GET only, no side effects on Azimuth side.
+         *
+         *     Usage from admin UI or curl:
+         *         GET /api/v1/admin/carrier-api/azimuth/regions?type=origin&title=Алматы
+         */
+        get: operations["probe_azimuth_regions_api_v1_admin_carrier_api_azimuth_regions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carrier-api/{carrier_code}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Connection */
+        post: operations["test_connection_api_v1_admin_carrier_api__carrier_code__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Журнал действий администраторов */
+        get: operations["list_audit_logs_api_v1_admin_audit_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Клиенты с договором и их задолженность */
+        get: operations["list_contracts_api_v1_admin_contracts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contracts/customers/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Договор клиента */
+        get: operations["get_customer_contract_api_v1_admin_contracts_customers__user_id__get"];
+        /** Включить / изменить договор клиента */
+        put: operations["upsert_customer_contract_api_v1_admin_contracts_customers__user_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contracts/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Начисления по договорам */
+        get: operations["list_charges_api_v1_admin_contracts_charges_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contracts/charges/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Выгрузка начислений в Excel */
+        get: operations["export_charges_api_v1_admin_contracts_charges_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contracts/settlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Закрытия долга */
+        get: operations["list_settlements_api_v1_admin_contracts_settlements_get"];
+        put?: never;
+        /** Отметить начисления оплаченными (пачкой) */
+        post: operations["create_settlement_api_v1_admin_contracts_settlements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Пакеты отправлений */
+        get: operations["list_batches_api_v1_admin_batches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Пакет отправлений (админ) */
+        get: operations["get_batch_api_v1_admin_batches__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/batches/{batch_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Подтвердить оплату пакета */
+        post: operations["approve_api_v1_admin_batches__batch_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/batches/{batch_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отклонить чек пакета */
+        post: operations["reject_api_v1_admin_batches__batch_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tariff-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Заявки на тарифы */
+        get: operations["list_requests_api_v1_admin_tariff_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tariff-requests/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Сколько заявок ждут решения */
+        get: operations["pending_count_api_v1_admin_tariff_requests_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tariff-requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Одобрить заявку (можно с правками) */
+        post: operations["approve_api_v1_admin_tariff_requests__request_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tariff-requests/{request_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отклонить заявку */
+        post: operations["reject_api_v1_admin_tariff_requests__request_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/legal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список юр. документов */
+        get: operations["list_documents_api_v1_admin_legal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/legal/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Документ по slug */
+        get: operations["get_document_api_v1_admin_legal__slug__get"];
+        /** Обновить документ */
+        put: operations["update_document_api_v1_admin_legal__slug__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/legal/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Юр. документ */
+        get: operations["get_public_document_api_v1_legal__slug__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -923,6 +2800,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/carriers/cse/waybills/{waybill_number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get waybill data
+         * @description Fetch full data for a CSE waybill.
+         */
+        get: operations["get_waybill_api_v1_carriers_cse_waybills__waybill_number__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a CSE waybill
+         * @description Cancel a CSE waybill by number.
+         */
+        delete: operations["cancel_waybill_api_v1_carriers_cse_waybills__waybill_number__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carriers/cse/waybills/{waybill_number}/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get waybill tracking history
+         * @description Return status event history for a CSE waybill.
+         */
+        get: operations["get_tracking_api_v1_carriers_cse_waybills__waybill_number__tracking_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carriers/cse/waybills/{waybill_number}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download waybill PDF
+         * @description Download print form (PDF) of a CSE waybill.
+         */
+        get: operations["download_waybill_pdf_api_v1_carriers_cse_waybills__waybill_number__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carriers/cse/pickup-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Вызвать курьера (SaveDocuments) */
+        post: operations["create_pickup_request_api_v1_carriers_cse_pickup_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carriers/cse/waybills/{waybill_number}/cargo-places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Создать грузоместа (CreateGMH) */
+        post: operations["create_cargo_places_api_v1_carriers_cse_waybills__waybill_number__cargo_places_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carriers/cse/waybills/{waybill_number}/dimensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Обновить ВГХ накладной (UpdateDocuments) */
+        patch: operations["update_waybill_dimensions_api_v1_carriers_cse_waybills__waybill_number__dimensions_patch"];
+        trace?: never;
+    };
+    "/api/v1/carriers/cse/waybills/{waybill_number}/gmh-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Скачать «Марка ГМХ 10х9» */
+        get: operations["download_gmh_labels_api_v1_carriers_cse_waybills__waybill_number__gmh_labels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/carriers/cse/reports/{report_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Получить отчёт КСЭ */
+        get: operations["get_cse_report_api_v1_admin_carriers_cse_reports__report_type__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tracking/{tracking_number}": {
         parameters: {
             query?: never;
@@ -932,6 +2958,46 @@ export interface paths {
         };
         /** Публичное отслеживание по номеру */
         get: operations["get_public_tracking_api_v1_tracking__tracking_number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Заявка на партнёрство
+         * @description Public endpoint. Sends the application to ops (partners inbox) and an
+         *     auto-reply to the applicant. No DB — deliberately kept lightweight so a
+         *     misconfigured SMTP does not block the form; failures are logged and the
+         *     endpoint still returns 202 so the applicant sees a success screen.
+         */
+        post: operations["submit_partner_application_api_v1_partners_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Root */
+        get: operations["root__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1010,6 +3076,48 @@ export interface components {
              */
             created_at: string;
         };
+        /** AdminUserCreate */
+        AdminUserCreate: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Password */
+            password: string;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Role
+             * @default customer
+             * @enum {string}
+             */
+            role: "customer" | "operator" | "admin";
+        };
+        /** AppConfigResponse */
+        AppConfigResponse: {
+            min_version: components["schemas"]["PlatformValues"];
+            store_url: components["schemas"]["PlatformValues"];
+            support: components["schemas"]["SupportContacts"];
+        };
+        /** ApprovePayload */
+        ApprovePayload: {
+            /** Rows */
+            rows?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Effective From */
+            effective_from?: string | null;
+            /** Comment */
+            comment?: string | null;
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
+        };
         /** AvailableDateItem */
         AvailableDateItem: {
             /** Date */
@@ -1052,6 +3160,81 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** BankTransferSettings */
+        BankTransferSettings: {
+            /**
+             * Recipient Name
+             * @default
+             */
+            recipient_name: string;
+            /**
+             * Bank Name
+             * @default
+             */
+            bank_name: string;
+            /**
+             * Iban
+             * @default
+             */
+            iban: string;
+            /**
+             * Bin
+             * @default
+             */
+            bin: string;
+            /**
+             * Knp
+             * @default
+             */
+            knp: string;
+            /**
+             * Bik
+             * @default
+             */
+            bik: string;
+            /**
+             * Kbe
+             * @default
+             */
+            kbe: string;
+        };
+        /** BatchBankDetails */
+        BatchBankDetails: {
+            /** Recipient Name */
+            recipient_name: string;
+            /** Bank Name */
+            bank_name: string;
+            /** Iban */
+            iban: string;
+            /** Bin */
+            bin: string;
+            /** Knp */
+            knp: string;
+            /**
+             * Bik
+             * @default
+             */
+            bik: string;
+            /**
+             * Kbe
+             * @default
+             */
+            kbe: string;
+            /** Purpose */
+            purpose: string;
+        };
+        /** BatchBankTransferResponse */
+        BatchBankTransferResponse: {
+            /** Payment Reference */
+            payment_reference: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /** Orders Count */
+            orders_count: number;
+            bank_details: components["schemas"]["BatchBankDetails"];
+        };
         /** BatchCreateRequest */
         BatchCreateRequest: {
             /**
@@ -1084,8 +3267,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** State */
-            state: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "awaiting_checkout" | "awaiting_payment" | "payment_under_review" | "payment_rejected" | "paid" | "cancelled";
         };
         /** BatchOrderItem */
         BatchOrderItem: {
@@ -1120,6 +3306,13 @@ export interface components {
             rate_quote_id: number;
             recipient: components["schemas"]["ShipmentPartyInput"];
             package: components["schemas"]["ShipmentPackageInput"];
+        };
+        /** BatchPaymentResult */
+        BatchPaymentResult: {
+            /** Orders */
+            orders: number;
+            /** Message */
+            message: string;
         };
         /** BatchQuoteRequest */
         BatchQuoteRequest: {
@@ -1202,8 +3395,11 @@ export interface components {
             created_at: string;
             /** Payment Reference */
             payment_reference: string;
-            /** State */
-            state: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "awaiting_checkout" | "awaiting_payment" | "payment_under_review" | "payment_rejected" | "paid" | "cancelled";
             /** Amount Due */
             amount_due: string;
             /**
@@ -1228,6 +3424,16 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_parse_excel_api_v1_carrier_tariff_requests_parse_excel_post */
+        Body_parse_excel_api_v1_carrier_tariff_requests_parse_excel_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_reject_order_api_v1_carrier_orders__order_id__reject_post */
+        Body_reject_order_api_v1_carrier_orders__order_id__reject_post: {
+            /** Reason */
+            reason: string;
+        };
         /** Body_upload_payment_proof_api_v1_payments_orders__draft_id__upload_proof_post */
         Body_upload_payment_proof_api_v1_payments_orders__draft_id__upload_proof_post: {
             /** Payment Id */
@@ -1237,10 +3443,20 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_upload_pod_api_v1_carrier_orders__order_id__pod_post */
+        Body_upload_pod_api_v1_carrier_orders__order_id__pod_post: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_proof_api_v1_batches__batch_id__upload_proof_post */
         Body_upload_proof_api_v1_batches__batch_id__upload_proof_post: {
             /** Comment */
             comment?: string | null;
+            /** File */
+            file: string;
+        };
+        /** Body_upload_tariff_grid_api_v1_admin_carriers__carrier_id__services__service_id__rates_upload_post */
+        Body_upload_tariff_grid_api_v1_admin_carriers__carrier_id__services__service_id__rates_upload_post: {
             /** File */
             file: string;
         };
@@ -1265,6 +3481,59 @@ export interface components {
             order: components["schemas"]["OrderDraftResponse"];
             request?: components["schemas"]["CancellationRequestSnippet"] | null;
         };
+        /** CancellationRequestListResponse */
+        CancellationRequestListResponse: {
+            /** Items */
+            items: components["schemas"]["CancellationRequestResponse"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+            /** Pages */
+            pages: number;
+        };
+        /** CancellationRequestResolve */
+        CancellationRequestResolve: {
+            /** Comment */
+            comment?: string | null;
+        };
+        /** CancellationRequestResponse */
+        CancellationRequestResponse: {
+            /** Id */
+            id: number;
+            /** Order Draft Id */
+            order_draft_id: number;
+            /** Requested By User Id */
+            requested_by_user_id: number;
+            /** Carrier Code */
+            carrier_code: string;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+            /** Api Attempted */
+            api_attempted: boolean;
+            /** Api Error */
+            api_error?: string | null;
+            /** Carrier Response */
+            carrier_response?: string | null;
+            /** Resolved By User Id */
+            resolved_by_user_id?: number | null;
+            /** Resolved At */
+            resolved_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /**
          * CancellationRequestSnippet
          * @description Мини-проекция CancellationRequest — только то, что нужно клиенту в
@@ -1287,6 +3556,122 @@ export interface components {
             /** Resolved At */
             resolved_at?: string | null;
         };
+        /** CargoPlaceRequest */
+        CargoPlaceRequest: {
+            /**
+             * Client Code
+             * @description штрихкод/уникальный код грузоместа
+             */
+            client_code: string;
+            /** Weight Kg */
+            weight_kg: number;
+            /**
+             * Length Cm
+             * @default 0
+             */
+            length_cm: number;
+            /**
+             * Width Cm
+             * @default 0
+             */
+            width_cm: number;
+            /**
+             * Height Cm
+             * @default 0
+             */
+            height_cm: number;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+        };
+        /** CarrierAPICredentialsCreate */
+        CarrierAPICredentialsCreate: {
+            /** Carrier Code */
+            carrier_code: string;
+            /** Api Url */
+            api_url: string;
+            /**
+             * Api Token
+             * @default
+             */
+            api_token: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Extra Config */
+            extra_config?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** CarrierAPICredentialsResponse */
+        CarrierAPICredentialsResponse: {
+            /** Id */
+            id: number;
+            /** Carrier Code */
+            carrier_code: string;
+            /** Api Url */
+            api_url: string;
+            /** Api Token Masked */
+            api_token_masked: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Extra Config */
+            extra_config: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CarrierAPICredentialsUpdate */
+        CarrierAPICredentialsUpdate: {
+            /** Api Url */
+            api_url?: string | null;
+            /** Api Token */
+            api_token?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Extra Config */
+            extra_config?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** CarrierCreate */
+        CarrierCreate: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Notification Email */
+            notification_email?: string | null;
+        };
+        /** CarrierRatingSummary */
+        CarrierRatingSummary: {
+            /** Carrier Code */
+            carrier_code: string;
+            /** Avg Rating */
+            avg_rating: number;
+            /** Count */
+            count: number;
+        };
         /** CarrierServiceItem */
         CarrierServiceItem: {
             /** Code */
@@ -1308,6 +3693,103 @@ export interface components {
              */
             note: string;
         };
+        /** CarrierUpdate */
+        CarrierUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Notification Email */
+            notification_email?: string | null;
+            /** Batch Single Pickup */
+            batch_single_pickup?: boolean | null;
+        };
+        /** CarrierWebhookCreate */
+        CarrierWebhookCreate: {
+            /** Carrier Code */
+            carrier_code: string;
+            /** Push Url */
+            push_url?: string | null;
+            /** Webhook Secret */
+            webhook_secret?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Retry Count
+             * @default 3
+             */
+            retry_count: number;
+            /**
+             * Timeout Seconds
+             * @default 10
+             */
+            timeout_seconds: number;
+            /**
+             * Dispatch Mode
+             * @default auto
+             */
+            dispatch_mode: string;
+            /**
+             * Tracking Mode
+             * @default webhook
+             */
+            tracking_mode: string;
+        };
+        /** CarrierWebhookResponse */
+        CarrierWebhookResponse: {
+            /** Id */
+            id: number;
+            /** Carrier Code */
+            carrier_code: string;
+            /** Push Url */
+            push_url: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Retry Count */
+            retry_count: number;
+            /** Timeout Seconds */
+            timeout_seconds: number;
+            /** Dispatch Mode */
+            dispatch_mode: string;
+            /** Tracking Mode */
+            tracking_mode: string;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CarrierWebhookUpdate */
+        CarrierWebhookUpdate: {
+            /** Push Url */
+            push_url?: string | null;
+            /** Webhook Secret */
+            webhook_secret?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Retry Count */
+            retry_count?: number | null;
+            /** Timeout Seconds */
+            timeout_seconds?: number | null;
+            /** Dispatch Mode */
+            dispatch_mode?: string | null;
+            /** Tracking Mode */
+            tracking_mode?: string | null;
+        };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
             /** Current Password */
@@ -1315,12 +3797,118 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** CommissionConfigResponse */
+        CommissionConfigResponse: {
+            /** Id */
+            id: number;
+            /** Carrier Code */
+            carrier_code: string;
+            /** Commission Type */
+            commission_type: string;
+            /** Commission Rate */
+            commission_rate: string | null;
+            /** Fixed Amount */
+            fixed_amount: string | null;
+            /** Currency */
+            currency: string;
+        };
+        /** CommissionConfigUpsert */
+        CommissionConfigUpsert: {
+            /**
+             * Commission Type
+             * @default percentage
+             * @enum {string}
+             */
+            commission_type: "percentage" | "fixed" | "combined";
+            /** Commission Rate */
+            commission_rate?: number | string | null;
+            /** Fixed Amount */
+            fixed_amount?: number | string | null;
+            /**
+             * Currency
+             * @default KZT
+             */
+            currency: string;
+        };
+        /** CommissionSummary */
+        CommissionSummary: {
+            /** Total Gross */
+            total_gross: number;
+            /** Total Carrier Payout */
+            total_carrier_payout: number;
+            /** Total Commission */
+            total_commission: number;
+            /** Currency */
+            currency: string;
+            /** Count */
+            count: number;
+        };
+        /** ContractPayload */
+        ContractPayload: {
+            /** Contract Number */
+            contract_number: string;
+            /**
+             * Contract Date
+             * Format: date
+             */
+            contract_date: string;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "suspended";
+            /** Comment */
+            comment?: string | null;
+        };
+        /** CreateCargoPlacesRequest */
+        CreateCargoPlacesRequest: {
+            /** Packages */
+            packages: components["schemas"]["CargoPlaceRequest"][];
+        };
+        /** CreateCargoPlacesResponse */
+        CreateCargoPlacesResponse: {
+            /** Guids */
+            guids: string[];
+        };
+        /** CreateCarrierAccountRequest */
+        CreateCarrierAccountRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Full Name */
+            full_name?: string | null;
+            /** Temp Password */
+            temp_password?: string | null;
+        };
         /** CreateDraftFromQuoteRequest */
         CreateDraftFromQuoteRequest: {
             /** Quote Session Id */
             quote_session_id: number;
             /** Public Token */
             public_token?: string | null;
+        };
+        /** CreatePayload */
+        CreatePayload: {
+            /** Service Id */
+            service_id: number;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** Comment */
+            comment?: string | null;
         };
         /**
          * CseRecalcRequest
@@ -1372,6 +3960,14 @@ export interface components {
          * @enum {string}
          */
         CustomerType: "individual" | "company";
+        /**
+         * DeleteAccountRequest
+         * @description Удаление аккаунта подтверждается текущим паролем.
+         */
+        DeleteAccountRequest: {
+            /** Password */
+            password: string;
+        };
         /** DeliveryInfo */
         DeliveryInfo: {
             /**
@@ -1394,6 +3990,27 @@ export interface components {
             services: {
                 [key: string]: unknown;
             }[];
+        };
+        /** DeviceRegisterRequest */
+        DeviceRegisterRequest: {
+            /** Token */
+            token: string;
+            /** Device Id */
+            device_id: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "ios" | "android";
+            /** App Version */
+            app_version?: string | null;
+        };
+        /** DeviceResponse */
+        DeviceResponse: {
+            /** Device Id */
+            device_id: string;
+            /** Platform */
+            platform: string;
         };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
@@ -1433,6 +4050,47 @@ export interface components {
             status: string;
             bank_details: components["schemas"]["BankTransferDetails"];
         };
+        /** IntegrationUpdate */
+        IntegrationUpdate: {
+            /** Push Url */
+            push_url?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Retry Count */
+            retry_count?: number | null;
+            /** Timeout Seconds */
+            timeout_seconds?: number | null;
+            /** Dispatch Mode */
+            dispatch_mode?: string | null;
+            /** Tracking Mode */
+            tracking_mode?: string | null;
+        };
+        /** LegalDocumentOut */
+        LegalDocumentOut: {
+            /** Slug */
+            slug: string;
+            /** Title Ru */
+            title_ru: string;
+            /** Title Kk */
+            title_kk: string;
+            /** Body Ru */
+            body_ru: string;
+            /** Body Kk */
+            body_kk: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** LegalDocumentUpdate */
+        LegalDocumentUpdate: {
+            /** Title Ru */
+            title_ru: string;
+            /** Title Kk */
+            title_kk: string;
+            /** Body Ru */
+            body_ru: string;
+            /** Body Kk */
+            body_kk: string;
+        };
         /** LocaleUpdateRequest */
         LocaleUpdateRequest: {
             /**
@@ -1450,6 +4108,114 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** MarkDispatchedPayload */
+        MarkDispatchedPayload: {
+            /** Tracking Number */
+            tracking_number: string;
+        };
+        /**
+         * MobileAppSettings
+         * @description Мобильное приложение: GET /app/config. Пустое поле → значение по умолчанию
+         *     из окружения сервера (см. mobile_app_defaults в ответе).
+         */
+        MobileAppSettings: {
+            /**
+             * Min Version Ios
+             * @default
+             */
+            min_version_ios: string;
+            /**
+             * Min Version Android
+             * @default
+             */
+            min_version_android: string;
+            /**
+             * Store Url Ios
+             * @default
+             */
+            store_url_ios: string;
+            /**
+             * Store Url Android
+             * @default
+             */
+            store_url_android: string;
+            /**
+             * Support Phone
+             * @default
+             */
+            support_phone: string;
+            /**
+             * Support Email
+             * @default
+             */
+            support_email: string;
+            /**
+             * Support Whatsapp
+             * @default
+             */
+            support_whatsapp: string;
+        };
+        /** MobileLoginRequest */
+        MobileLoginRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Password */
+            password: string;
+            /** Device Id */
+            device_id: string;
+        };
+        /** MobileLoginResponse */
+        MobileLoginResponse: {
+            /** Access Token */
+            access_token: string;
+            /** Refresh Token */
+            refresh_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             */
+            token_type: string;
+            /**
+             * Expires In
+             * @description Срок жизни access-токена, секунды
+             */
+            expires_in: number;
+            profile: components["schemas"]["ProfileResponse"];
+        };
+        /** MobileLogoutRequest */
+        MobileLogoutRequest: {
+            /** Refresh Token */
+            refresh_token: string;
+            /** Device Id */
+            device_id: string;
+        };
+        /** MobileRefreshRequest */
+        MobileRefreshRequest: {
+            /** Refresh Token */
+            refresh_token: string;
+            /** Device Id */
+            device_id: string;
+        };
+        /** MobileTokenPair */
+        MobileTokenPair: {
+            /** Access Token */
+            access_token: string;
+            /** Refresh Token */
+            refresh_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             */
+            token_type: string;
+            /**
+             * Expires In
+             * @description Срок жизни access-токена, секунды
+             */
+            expires_in: number;
         };
         /** NotificationListResponse */
         NotificationListResponse: {
@@ -1595,6 +4361,65 @@ export interface components {
              */
             group_pickup_order_ids: number[];
         };
+        /** OrderStatusUpdate */
+        OrderStatusUpdate: {
+            /** Status */
+            status: string;
+        };
+        /** PartnerApplication */
+        PartnerApplication: {
+            /** Company Name */
+            company_name: string;
+            /** Contact Name */
+            contact_name: string;
+            /** Phone */
+            phone: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Cities */
+            cities?: string | null;
+            /**
+             * Integration Type
+             * @default unsure
+             * @enum {string}
+             */
+            integration_type: "api" | "manual" | "unsure";
+            /** Comment */
+            comment?: string | null;
+            /** Consent */
+            consent: boolean;
+        };
+        /** PaymentListItem */
+        PaymentListItem: {
+            /** Id */
+            id: number;
+            /** Order Id */
+            order_id: number;
+            /** Provider */
+            provider: string;
+            /** Method */
+            method: string;
+            /** Status */
+            status: string;
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /** Payment Reference */
+            payment_reference: string | null;
+            /** Created At */
+            created_at: string;
+        };
+        /** PaymentListResponse */
+        PaymentListResponse: {
+            /** Items */
+            items: components["schemas"]["PaymentListItem"][];
+            /** Total */
+            total: number;
+        };
         /** PaymentStatusResponse */
         PaymentStatusResponse: {
             /** Payment Id */
@@ -1609,6 +4434,83 @@ export interface components {
             amount: number;
             /** Currency */
             currency: string;
+        };
+        /** PickupRequest */
+        PickupRequest: {
+            sender: components["schemas"]["PickupSenderRequest"];
+            /**
+             * Take Date
+             * @description YYYY-MM-DD or ISO datetime
+             */
+            take_date: string;
+            /**
+             * Take Time From
+             * @default
+             */
+            take_time_from: string;
+            /**
+             * Take Time To
+             * @default
+             */
+            take_time_to: string;
+            /**
+             * Client Number
+             * @default
+             */
+            client_number: string;
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /**
+             * Waybill Numbers
+             * @default []
+             */
+            waybill_numbers: string[];
+        };
+        /** PickupResponse */
+        PickupResponse: {
+            /** Document Number */
+            document_number: string;
+        };
+        /** PickupSenderRequest */
+        PickupSenderRequest: {
+            /** Full Name */
+            full_name: string;
+            /** Phone */
+            phone: string;
+            /** Geography Guid */
+            geography_guid: string;
+            /** Address */
+            address: string;
+            /**
+             * Company
+             * @default
+             */
+            company: string;
+        };
+        /** PlatformSettingsResponse */
+        PlatformSettingsResponse: {
+            /** Commission Rate */
+            commission_rate: string;
+            bank_transfer: components["schemas"]["BankTransferSettings"];
+            mobile_app: components["schemas"]["MobileAppSettings"];
+            mobile_app_defaults: components["schemas"]["MobileAppSettings"];
+        };
+        /** PlatformSettingsUpdate */
+        PlatformSettingsUpdate: {
+            /** Commission Rate */
+            commission_rate?: string | null;
+            bank_transfer?: components["schemas"]["BankTransferSettings"] | null;
+            mobile_app?: components["schemas"]["MobileAppSettings"] | null;
+        };
+        /** PlatformValues */
+        PlatformValues: {
+            /** Ios */
+            ios: string;
+            /** Android */
+            android: string;
         };
         /** ProfileResponse */
         ProfileResponse: {
@@ -1648,6 +4550,17 @@ export interface components {
             /** Tax Id */
             tax_id?: string | null;
             billing_mode?: components["schemas"]["BillingMode"] | null;
+        };
+        /** PublicLegalDocument */
+        PublicLegalDocument: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Updated At */
+            updated_at: string;
         };
         /** PublicTrackingEventResponse */
         PublicTrackingEventResponse: {
@@ -1745,6 +4658,56 @@ export interface components {
              */
             available_services: components["schemas"]["CarrierServiceItem"][];
         };
+        /** RateRow */
+        RateRow: {
+            /** Zone */
+            zone: number;
+            /** Weight From Kg */
+            weight_from_kg: number;
+            /** Weight To Kg */
+            weight_to_kg?: number | null;
+            /** Base Price */
+            base_price: number;
+            /** Per Unit Price */
+            per_unit_price?: number | null;
+            /** Per Unit Weight Kg */
+            per_unit_weight_kg?: number | null;
+            /**
+             * Currency
+             * @default KZT
+             */
+            currency: string;
+            /** Eta Days Min */
+            eta_days_min?: number | null;
+            /** Eta Days Max */
+            eta_days_max?: number | null;
+        };
+        /** RateRowPatch */
+        RateRowPatch: {
+            /** Zone */
+            zone?: number | null;
+            /** Weight From Kg */
+            weight_from_kg?: number | null;
+            /** Weight To Kg */
+            weight_to_kg?: number | null;
+            /** Base Price */
+            base_price?: number | null;
+            /** Per Unit Price */
+            per_unit_price?: number | null;
+            /** Per Unit Weight Kg */
+            per_unit_weight_kg?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Eta Days Min */
+            eta_days_min?: number | null;
+            /** Eta Days Max */
+            eta_days_max?: number | null;
+        };
+        /** RefundPaymentRequest */
+        RefundPaymentRequest: {
+            /** Reason */
+            reason: string;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /**
@@ -1774,6 +4737,24 @@ export interface components {
              * @default false
              */
             pd_consent: boolean;
+        };
+        /** RejectPaymentRequest */
+        RejectPaymentRequest: {
+            /** Reject Reason */
+            reject_reason: string;
+        };
+        /** ReportResponse */
+        ReportResponse: {
+            /** Report Type */
+            report_type: string;
+            /** Date From */
+            date_from: string;
+            /** Date To */
+            date_to: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
         };
         /**
          * ReschedulePickupRequest
@@ -1819,6 +4800,19 @@ export interface components {
             /** Comment */
             comment?: string | null;
         };
+        /** ReviewListResponse */
+        ReviewListResponse: {
+            /** Items */
+            items: components["schemas"]["ReviewResponse"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+            /** Pages */
+            pages: number;
+        };
         /** ReviewResponse */
         ReviewResponse: {
             /** Id */
@@ -1844,6 +4838,47 @@ export interface components {
          * @enum {string}
          */
         RoleCode: "customer" | "admin" | "operator" | "carrier";
+        /** ServiceCreate */
+        ServiceCreate: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Shipment Type */
+            shipment_type?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** ServiceUpdate */
+        ServiceUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** SettlementPayload */
+        SettlementPayload: {
+            /** User Id */
+            user_id: number;
+            /** Charge Ids */
+            charge_ids: number[];
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /** Payment Reference */
+            payment_reference?: string | null;
+            /** Comment */
+            comment?: string | null;
+            /** Period From */
+            period_from?: string | null;
+            /** Period To */
+            period_to?: string | null;
+        };
         /** ShipmentPackageInput */
         ShipmentPackageInput: {
             /** Description */
@@ -1990,6 +5025,15 @@ export interface components {
             /** Quotes */
             quotes: components["schemas"]["RateQuoteItem"][];
         };
+        /** SupportContacts */
+        SupportContacts: {
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string;
+            /** Whatsapp */
+            whatsapp: string;
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -2002,6 +5046,30 @@ export interface components {
             /** Expires In */
             expires_in: number;
             profile: components["schemas"]["ProfileResponse"];
+        };
+        /** TrackingEvent */
+        TrackingEvent: {
+            /** Guid */
+            guid: string;
+            /** Status */
+            status: string;
+            /** Occurred At */
+            occurred_at: string;
+            /** Location */
+            location: string;
+            /** Comment */
+            comment: string;
+        };
+        /** TrackingEventCreate */
+        TrackingEventCreate: {
+            /** Status */
+            status: string;
+            /** Description */
+            description?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Carrier Status */
+            carrier_status?: string | null;
         };
         /** TrackingEventResponse */
         TrackingEventResponse: {
@@ -2036,6 +5104,15 @@ export interface components {
             carrier_code: string;
             /** Events */
             events: components["schemas"]["TrackingEventResponse"][];
+        };
+        /** UpdateDimensionsRequest */
+        UpdateDimensionsRequest: {
+            /** Packages */
+            packages?: components["schemas"]["CargoPlaceRequest"][] | null;
+            /** Total Weight Kg */
+            total_weight_kg?: number | null;
+            /** Total Volume Weight Kg */
+            total_volume_weight_kg?: number | null;
         };
         /** UpdateShipmentDetailsRequest */
         UpdateShipmentDetailsRequest: {
@@ -2087,6 +5164,11 @@ export interface components {
              */
             pd_consent: boolean;
         };
+        /** UserUpdate */
+        UserUpdate: {
+            /** Is Active */
+            is_active?: boolean | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -2105,6 +5187,40 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** WaybillInfo */
+        WaybillInfo: {
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Sender */
+            sender: string;
+            /** Recipient */
+            recipient: string;
+            /** Weight */
+            weight: number | null;
+            /** Created At */
+            created_at: string;
+        };
+        /** ZoneCityCreate */
+        ZoneCityCreate: {
+            /** City Name */
+            city_name: string;
+            /** Zone */
+            zone: number;
+            /** City Type */
+            city_type?: string | null;
+        };
+        /** RejectPayload */
+        app__api__v1__admin_batches__RejectPayload: {
+            /** Reason */
+            reason: string;
+        };
+        /** RejectPayload */
+        app__api__v1__admin_tariff_requests__RejectPayload: {
+            /** Comment */
+            comment: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2117,10 +5233,7 @@ export interface operations {
     healthcheck_api_v1_health_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2142,10 +5255,7 @@ export interface operations {
     register_user_api_v1_auth_register_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2178,10 +5288,7 @@ export interface operations {
     login_user_api_v1_auth_login_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2214,10 +5321,7 @@ export interface operations {
     refresh_access_token_api_v1_auth_refresh_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2237,10 +5341,7 @@ export interface operations {
     logout_user_api_v1_auth_logout_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2262,12 +5363,11 @@ export interface operations {
     get_my_profile_api_v1_auth_profile_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2294,12 +5394,11 @@ export interface operations {
     update_my_profile_api_v1_auth_profile_patch: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2330,12 +5429,11 @@ export interface operations {
     update_my_locale_api_v1_auth_locale_patch: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2364,10 +5462,7 @@ export interface operations {
     forgot_password_api_v1_auth_forgot_password_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2402,10 +5497,7 @@ export interface operations {
     reset_password_api_v1_auth_reset_password_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2440,10 +5532,7 @@ export interface operations {
     verify_email_api_v1_auth_verify_email_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2478,12 +5567,11 @@ export interface operations {
     resend_verification_api_v1_auth_resend_verification_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2509,15 +5597,197 @@ export interface operations {
             };
         };
     };
+    mobile_login_api_v1_mobile_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileLoginResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mobile_refresh_api_v1_mobile_auth_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileRefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileTokenPair"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mobile_logout_api_v1_mobile_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileLogoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_device_api_v1_devices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unregister_device_api_v1_devices__device_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_app_config_api_v1_app_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppConfigResponse"];
+                };
+            };
+        };
+    };
     get_profile_api_v1_profile_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2541,15 +5811,47 @@ export interface operations {
             };
         };
     };
+    delete_account_api_v1_profile_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_profile_api_v1_profile_patch: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2580,12 +5882,11 @@ export interface operations {
     change_password_api_v1_profile_change_password_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2614,12 +5915,11 @@ export interface operations {
     list_addresses_api_v1_profile_addresses_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2646,12 +5946,11 @@ export interface operations {
     create_address_api_v1_profile_addresses_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2682,14 +5981,13 @@ export interface operations {
     delete_address_api_v1_profile_addresses__entry_id__delete: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 entry_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2721,10 +6019,7 @@ export interface operations {
                 /** @description Destination city name */
                 to_city?: string;
             };
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2753,10 +6048,7 @@ export interface operations {
     calculate_shipping_quote_api_v1_shipping_quote_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2791,10 +6083,7 @@ export interface operations {
             query?: {
                 token?: string | null;
             };
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 quote_session_id: number;
             };
@@ -2827,10 +6116,7 @@ export interface operations {
             query?: {
                 token?: string | null;
             };
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 quote_session_id: number;
             };
@@ -2865,12 +6151,11 @@ export interface operations {
     create_order_draft_from_quote_api_v1_orders_drafts_from_quote_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -2908,12 +6193,11 @@ export interface operations {
                 /** @description Фильтр по статусам (можно передавать несколько раз или через запятую) */
                 statuses?: string[] | null;
             };
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2940,14 +6224,13 @@ export interface operations {
     get_order_draft_api_v1_orders_drafts__draft_id__get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -2974,14 +6257,13 @@ export interface operations {
     delete_order_draft_api_v1_orders_drafts__draft_id__delete: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3006,14 +6288,13 @@ export interface operations {
     proceed_to_checkout_api_v1_orders_drafts__draft_id__checkout_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3040,14 +6321,13 @@ export interface operations {
     cancel_order_api_v1_orders__order_id__cancel_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 order_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3078,14 +6358,13 @@ export interface operations {
     update_order_draft_shipment_api_v1_orders_drafts__draft_id__shipment_patch: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3116,14 +6395,13 @@ export interface operations {
     cse_recalc_draft_api_v1_orders_drafts__draft_id__cse_recalc_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3154,14 +6432,13 @@ export interface operations {
     reschedule_pickup_api_v1_orders__draft_id__reschedule_pickup_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3192,14 +6469,13 @@ export interface operations {
     get_order_tracking_api_v1_orders__draft_id__tracking_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3223,17 +6499,53 @@ export interface operations {
             };
         };
     };
-    initiate_bank_transfer_api_v1_payments_orders__draft_id__initiate_bank_transfer_post: {
+    add_tracking_event_api_v1_orders__draft_id__tracking_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackingEventCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackingEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    initiate_bank_transfer_api_v1_payments_orders__draft_id__initiate_bank_transfer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3260,14 +6572,13 @@ export interface operations {
     upload_payment_proof_api_v1_payments_orders__draft_id__upload_proof_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3300,14 +6611,13 @@ export interface operations {
     get_payment_status_api_v1_payments_orders__draft_id__payment_status_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3334,12 +6644,11 @@ export interface operations {
     my_contract_api_v1_contracts_me_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3368,14 +6677,13 @@ export interface operations {
     pay_by_contract_api_v1_payments_orders__draft_id__pay_by_contract_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3404,12 +6712,11 @@ export interface operations {
     download_template_api_v1_batches_template_xlsx_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3436,12 +6743,11 @@ export interface operations {
     parse_excel_api_v1_batches_parse_excel_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3474,12 +6780,11 @@ export interface operations {
     quote_batch_api_v1_batches_quote_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3510,12 +6815,11 @@ export interface operations {
     list_batches_api_v1_batches_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3542,12 +6846,11 @@ export interface operations {
     create_batch_api_v1_batches_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3578,14 +6881,13 @@ export interface operations {
     get_batch_api_v1_batches__batch_id__get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 batch_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3612,14 +6914,13 @@ export interface operations {
     initiate_bank_transfer_api_v1_batches__batch_id__initiate_bank_transfer_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 batch_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3629,9 +6930,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BatchBankTransferResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3648,14 +6947,13 @@ export interface operations {
     upload_proof_api_v1_batches__batch_id__upload_proof_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 batch_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3669,9 +6967,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BatchPaymentResult"];
                 };
             };
             /** @description Validation Error */
@@ -3688,14 +6984,13 @@ export interface operations {
     pay_by_contract_api_v1_batches__batch_id__pay_by_contract_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 batch_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3705,9 +7000,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["BatchPaymentResult"];
                 };
             };
             /** @description Validation Error */
@@ -3724,12 +7017,11 @@ export interface operations {
     list_notifications_api_v1_notifications_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3756,14 +7048,13 @@ export interface operations {
     mark_read_api_v1_notifications__notification_id__read_patch: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 notification_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3788,12 +7079,11 @@ export interface operations {
     mark_all_read_api_v1_notifications_read_all_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3819,17 +7109,3135 @@ export interface operations {
             };
         };
     };
+    list_carriers_api_v1_admin_carriers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_carrier_api_v1_admin_carriers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_carrier_api_v1_admin_carriers__carrier_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_carrier_api_v1_admin_carriers__carrier_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_services_api_v1_admin_carriers__carrier_id__services_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_service_api_v1_admin_carriers__carrier_id__services_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_service_api_v1_admin_carriers__carrier_id__services__service_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+                service_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rates_api_v1_admin_carriers__carrier_id__services__service_id__rates_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                carrier_id: number;
+                service_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_rate_api_v1_admin_carriers__carrier_id__services__service_id__rates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+                service_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateRow"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_rate_api_v1_admin_carriers__carrier_id__services__service_id__rates__rate_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+                service_id: number;
+                rate_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rate_api_v1_admin_carriers__carrier_id__services__service_id__rates__rate_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+                service_id: number;
+                rate_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateRowPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_tariff_grid_api_v1_admin_carriers__carrier_id__services__service_id__rates_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+                service_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_tariff_grid_api_v1_admin_carriers__carrier_id__services__service_id__rates_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_zone_cities_api_v1_admin_carriers__carrier_id__cities_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_zone_city_api_v1_admin_carriers__carrier_id__cities_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneCityCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_carrier_accounts_api_v1_admin_carriers__carrier_id__accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_carrier_account_api_v1_admin_carriers__carrier_id__account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCarrierAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_integration_api_v1_admin_carriers__carrier_id__integration_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_integration_api_v1_admin_carriers__carrier_id__integration_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_integration_secret_api_v1_admin_carriers__carrier_id__integration_regenerate_secret_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_integration_webhook_api_v1_admin_carriers__carrier_id__integration_test_webhook_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_integration_logs_api_v1_admin_carriers__carrier_id__integration_logs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                carrier_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_requests_api_v1_admin_cancellation_requests_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                carrier_code?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationRequestListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_request_api_v1_admin_cancellation_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationRequestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_request_api_v1_admin_cancellation_requests__request_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancellationRequestResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationRequestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_request_api_v1_admin_cancellation_requests__request_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancellationRequestResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationRequestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_api_api_v1_admin_cancellation_requests__request_id__retry_api_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationRequestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_admin_users_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_user_api_v1_admin_users_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUserCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stats_api_v1_admin_users_stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_api_v1_admin_users__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_user_api_v1_admin_users__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dispatch_queue_api_v1_admin_orders_dispatch_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_work_counters_api_v1_admin_orders_counters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_all_orders_api_v1_admin_orders_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                /** @description One status or a comma-separated list */
+                status?: string | null;
+                user_id?: number | null;
+                order_id?: number | null;
+                /** @description Only orders with a leftover waybill (T3) */
+                orphan_waybill?: boolean;
+                /** @description Substring match on carrier barcode / tracking numbers */
+                barcode?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_orders_api_v1_admin_orders_export_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                carrier_code?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                barcode?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_order_api_v1_admin_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_order_tracking_admin_api_v1_admin_orders__order_id__tracking_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_order_status_api_v1_admin_orders__order_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderStatusUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_dispatch_api_v1_admin_orders__draft_id__retry_dispatch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_azimuth_pickup_api_v1_admin_orders__draft_id__retry_pickup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_waybill_api_v1_admin_orders__order_id__refresh_waybill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_dispatched_api_v1_admin_orders__draft_id__mark_dispatched_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkDispatchedPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_orphan_waybill_api_v1_admin_orders__order_id__orphan_waybill_resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_commissions_api_v1_admin_commissions_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                date_from?: string | null;
+                date_to?: string | null;
+                carrier_code?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_commissions_api_v1_admin_commissions_export_get: {
+        parameters: {
+            query?: {
+                date_from?: string | null;
+                date_to?: string | null;
+                carrier_code?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commissions_summary_api_v1_admin_commissions_summary_get: {
+        parameters: {
+            query?: {
+                date_from?: string | null;
+                date_to?: string | null;
+                carrier_code?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_admin_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_settings_api_v1_admin_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_carrier_webhooks_api_v1_admin_carrier_webhooks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierWebhookResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_carrier_webhook_api_v1_admin_carrier_webhooks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierWebhookCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierWebhookResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_carrier_webhook_api_v1_admin_carrier_webhooks__carrier_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierWebhookResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_carrier_webhook_api_v1_admin_carrier_webhooks__carrier_code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_carrier_webhook_api_v1_admin_carrier_webhooks__carrier_code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierWebhookUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierWebhookResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_carrier_webhook_api_v1_admin_carrier_webhooks__carrier_code__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_payments_api_v1_admin_payments_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                order_id?: number | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment_api_v1_admin_payments__payment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_payment_api_v1_admin_payments__payment_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refund_payment_api_v1_admin_payments__payment_id__refund_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_payment_api_v1_admin_payments__payment_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settings_api_v1_carrier_tariff_requests_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_grid_api_v1_carrier_tariff_requests_current_get: {
+        parameters: {
+            query: {
+                service_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_requests_api_v1_carrier_tariff_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_request_api_v1_carrier_tariff_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_carrier_tariff_requests__request_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_grid_api_v1_carrier_tariff_requests_grid_xlsx_get: {
+        parameters: {
+            query: {
+                service_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_excel_api_v1_carrier_tariff_requests_parse_excel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_parse_excel_api_v1_carrier_tariff_requests_parse_excel_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_me_api_v1_carrier_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_integration_config_api_v1_carrier_integration_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_secret_api_v1_carrier_integration_config_regenerate_secret_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_own_services_api_v1_carrier_services_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_own_rates_api_v1_carrier_services__service_id__rates_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                service_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_carrier_orders_api_v1_carrier_orders_export_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_carrier_orders_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_order_api_v1_carrier_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_order_api_v1_carrier_orders__order_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_order_api_v1_carrier_orders__order_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["Body_reject_order_api_v1_carrier_orders__order_id__reject_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_pod_api_v1_carrier_orders__order_id__pod_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_pod_api_v1_carrier_orders__order_id__pod_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_carrier_commissions_api_v1_carrier_commissions_export_get: {
+        parameters: {
+            query?: {
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_own_commissions_api_v1_carrier_commissions_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    own_commissions_summary_api_v1_carrier_commissions_summary_get: {
+        parameters: {
+            query?: {
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    own_commission_config_api_v1_carrier_commissions_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    own_reviews_summary_api_v1_carrier_reviews_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    own_reviews_list_api_v1_carrier_reviews_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_own_cancellation_requests_api_v1_carrier_cancellation_requests_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationRequestListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_own_cancellation_request_api_v1_carrier_cancellation_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationRequestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_own_cancellation_request_api_v1_carrier_cancellation_requests__request_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancellationRequestResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationRequestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_own_cancellation_request_api_v1_carrier_cancellation_requests__request_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancellationRequestResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationRequestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_my_review_api_v1_orders__order_draft_id__review_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 order_draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3856,14 +10264,13 @@ export interface operations {
     create_review_api_v1_orders__order_draft_id__review_post: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 order_draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -3891,17 +10298,82 @@ export interface operations {
             };
         };
     };
+    list_reviews_api_v1_admin_reviews_get: {
+        parameters: {
+            query?: {
+                carrier_code?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ratings_summary_api_v1_admin_reviews_ratings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierRatingSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_label_api_v1_orders__order_draft_id__label_get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 order_draft_id: number;
             };
-            cookie?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3925,16 +10397,1135 @@ export interface operations {
             };
         };
     };
+    list_configs_api_v1_admin_commission_configs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionConfigResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_config_api_v1_admin_commission_configs__carrier_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionConfigResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_config_api_v1_admin_commission_configs__carrier_code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommissionConfigUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionConfigResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_config_api_v1_admin_commission_configs__carrier_code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_all_api_v1_admin_carrier_api_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierAPICredentialsResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_supported_api_v1_admin_carrier_api_supported_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_credentials_api_v1_admin_carrier_api__carrier_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierAPICredentialsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_credentials_api_v1_admin_carrier_api__carrier_code__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierAPICredentialsCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierAPICredentialsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_credentials_api_v1_admin_carrier_api__carrier_code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_credentials_api_v1_admin_carrier_api__carrier_code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierAPICredentialsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierAPICredentialsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    probe_azimuth_regions_api_v1_admin_carrier_api_azimuth_regions_get: {
+        parameters: {
+            query: {
+                type: string;
+                title: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_v1_admin_carrier_api__carrier_code__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                carrier_code: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_audit_logs_api_v1_admin_audit_logs_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                actor_id?: number | null;
+                action?: string | null;
+                resource_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contracts_api_v1_admin_contracts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_customer_contract_api_v1_admin_contracts_customers__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_customer_contract_api_v1_admin_contracts_customers__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_charges_api_v1_admin_contracts_charges_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                status?: ("unpaid" | "paid" | "cancelled" | "refund_pending") | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_charges_api_v1_admin_contracts_charges_export_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                status?: ("unpaid" | "paid" | "cancelled" | "refund_pending") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_settlements_api_v1_admin_contracts_settlements_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_settlement_api_v1_admin_contracts_settlements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettlementPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_batches_api_v1_admin_batches_get: {
+        parameters: {
+            query?: {
+                state?: "payment_under_review" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_batch_api_v1_admin_batches__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_admin_batches__batch_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_admin_batches__batch_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__api__v1__admin_batches__RejectPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_requests_api_v1_admin_tariff_requests_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "approved" | "approved_with_changes" | "rejected" | "withdrawn") | null;
+                carrier_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pending_count_api_v1_admin_tariff_requests_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_admin_tariff_requests__request_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovePayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_admin_tariff_requests__request_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__api__v1__admin_tariff_requests__RejectPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_documents_api_v1_admin_legal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocumentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_document_api_v1_admin_legal__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_document_api_v1_admin_legal__slug__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegalDocumentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_document_api_v1_legal__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLegalDocument"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_geography_api_v1_carriers_cse_geography_get: {
         parameters: {
             query: {
                 /** @description City name, postal code, or FIAS */
                 search: string;
             };
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -3968,10 +11559,7 @@ export interface operations {
                 /** @description City name; server resolves it to a GUID (ignored if city_guid is given) */
                 city?: string | null;
             };
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4005,10 +11593,7 @@ export interface operations {
                 /** @description CSE GUID, postcode-KZ-XXXXXX, or KZ city name */
                 to_geo: string;
             };
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4042,10 +11627,7 @@ export interface operations {
                 /** @description CSE GUID, postcode-KZ-XXXXXX, or KZ city name (recipient) */
                 to_geo: string;
             };
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4077,10 +11659,7 @@ export interface operations {
                 /** @description CSE GUID, postcode-KZ-XXXXXX, or KZ city name (sender) */
                 from_geo: string;
             };
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -4106,13 +11685,333 @@ export interface operations {
             };
         };
     };
+    get_waybill_api_v1_carriers_cse_waybills__waybill_number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                waybill_number: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaybillInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_waybill_api_v1_carriers_cse_waybills__waybill_number__delete: {
+        parameters: {
+            query: {
+                /** @description Cancellation reason */
+                reason: string;
+                /** @description Contact person name */
+                contact: string;
+                /** @description Contact phone */
+                phone: string;
+            };
+            header?: never;
+            path: {
+                waybill_number: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tracking_api_v1_carriers_cse_waybills__waybill_number__tracking_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                waybill_number: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackingEvent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_waybill_pdf_api_v1_carriers_cse_waybills__waybill_number__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                waybill_number: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF waybill */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pickup_request_api_v1_carriers_cse_pickup_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_cargo_places_api_v1_carriers_cse_waybills__waybill_number__cargo_places_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                waybill_number: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCargoPlacesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateCargoPlacesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_waybill_dimensions_api_v1_carriers_cse_waybills__waybill_number__dimensions_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                waybill_number: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDimensionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_gmh_labels_api_v1_carriers_cse_waybills__waybill_number__gmh_labels_get: {
+        parameters: {
+            query?: {
+                fmt?: string;
+            };
+            header?: never;
+            path: {
+                waybill_number: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cse_report_api_v1_admin_carriers_cse_reports__report_type__get: {
+        parameters: {
+            query: {
+                /** @description YYYY-MM-DD */
+                date_from: string;
+                /** @description YYYY-MM-DD */
+                date_to: string;
+            };
+            header?: never;
+            path: {
+                report_type: string;
+            };
+            cookie?: {
+                access_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_public_tracking_api_v1_tracking__tracking_number__get: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Язык ответа: ru или kk. Тексты ошибок (`detail`) и уведомлений приходят на этом языке. */
-                "X-Locale"?: "ru" | "kk";
-            };
+            header?: never;
             path: {
                 tracking_number: string;
             };
@@ -4136,6 +12035,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_partner_application_api_v1_partners_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerApplication"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    root__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
         };

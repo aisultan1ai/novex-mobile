@@ -1,3 +1,4 @@
+import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import {
   CircleAlert,
@@ -7,11 +8,19 @@ import {
   Truck,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 
 import type { components } from '@/api/schema';
+import { orderHref } from '@/features/orders/orderActions';
+import { PushPrompt } from '@/features/push/PushPrompt';
 import { useOrders } from '@/features/orders/useOrders';
 import { useLocale } from '@/i18n/useLocale';
 import { formatDate, formatTime } from '@/lib/format';
@@ -37,6 +46,10 @@ import {
 import { useMarkAllRead, useMarkRead, useNotifications } from './useNotifications';
 
 type Notification = components['schemas']['NotificationResponse'];
+
+/** Строка виртуализированного списка: заголовок дня или уведомление. */
+export type NotificationListItem =
+  { type: 'day'; key: string; title: string } | { type: 'note'; key: string; item: Notification };
 
 /**
  * Иконка и тинт круга по типу уведомления (DESIGN-TZ 6.11). Бэкенд шлёт статусы заказов одним типом
@@ -74,22 +87,41 @@ export function NotificationsScreen() {
   const markAll = useMarkAllRead();
 
   const items = useMemo(() => list.data?.items ?? [], [list.data]);
-  const sections = useMemo(() => groupByDay(items, locale, t), [items, locale, t]);
+  const ready = signedIn && !list.isPending && !list.isError && items.length > 0;
+  const rows = useMemo(
+    () => (ready ? flattenDays(groupByDay(items, locale, t)) : []),
+    [ready, items, locale, t],
+  );
 
-  const open = (n: Notification) => {
-    haptics.select();
-    if (!n.is_read) markRead.mutate(n.id);
-    const id = orderIdFromLink(n.link_url ?? null);
-    if (id == null) return;
-    const order = orders?.find((o) => o.draft_id === id);
-    if (order?.tracking_number) {
-      router.push({ pathname: '/tracking/[number]', params: { number: order.tracking_number } });
-    } else {
-      router.push({ pathname: '/checkout/[draftId]', params: { draftId: String(id) } });
-    }
-  };
+  const { mutate: markOneRead } = markRead;
+  const open = useCallback(
+    (n: Notification) => {
+      haptics.select();
+      if (!n.is_read) markOneRead(n.id);
+      const id = orderIdFromLink(n.link_url ?? null);
+      if (id == null) return;
+      // Заказа нет в загруженном списке — экран заказа сам отправит черновик в оформление.
+      const order = orders?.find((o) => o.draft_id === id);
+      router.push(
+        order ? orderHref(order) : { pathname: '/order/[id]', params: { id: String(id) } },
+      );
+    },
+    [markOneRead, orders, router],
+  );
 
-  let body: ReactNode;
+  const renderItem = useCallback<ListRenderItem<NotificationListItem>>(
+    ({ item }) =>
+      item.type === 'day' ? (
+        <Text variant="label" tone="muted" style={styles.sectionTitle} accessibilityRole="header">
+          {item.title}
+        </Text>
+      ) : (
+        <NotificationRow item={item.item} onPress={() => open(item.item)} />
+      ),
+    [open],
+  );
+
+  let body: ReactNode = null;
   if (!signedIn) {
     body = (
       <View style={styles.guest}>
@@ -119,38 +151,35 @@ export function NotificationsScreen() {
         text={t('notifications.emptyText')}
       />
     );
-  } else {
-    body = sections.map((s) => (
-      <View key={s.key} style={styles.section}>
-        <Text variant="label" tone="muted" style={styles.sectionTitle} accessibilityRole="header">
-          {s.title}
-        </Text>
-        {s.items.map((n) => (
-          <NotificationRow key={n.id} item={n} onPress={() => open(n)} />
-        ))}
-      </View>
-    ));
   }
 
   const unread = list.data?.unread_count ?? 0;
 
   return (
     <Screen withTabBar overlay={header.overlay}>
-      <NotificationsScroll onScroll={header.onScroll}>
-        <LargeTitle
-          title={t('tabs.notifications')}
-          right={
-            signedIn && unread > 0 ? (
-              <Chip
-                height={36}
-                label={t('notifications.markAllRead')}
-                onPress={() => markAll.mutate()}
-              />
-            ) : undefined
-          }
-        />
-        {body}
-      </NotificationsScroll>
+      <NotificationsList
+        rows={rows}
+        renderItem={renderItem}
+        onScroll={header.onScroll}
+        header={
+          <View>
+            <LargeTitle
+              title={t('tabs.notifications')}
+              right={
+                signedIn && unread > 0 ? (
+                  <Chip
+                    height={36}
+                    label={t('notifications.markAllRead')}
+                    onPress={() => markAll.mutate()}
+                  />
+                ) : undefined
+              }
+            />
+            <PushPrompt place="notifications" style={styles.prompt} />
+            {body}
+          </View>
+        }
+      />
     </Screen>
   );
 }
@@ -223,30 +252,55 @@ function groupByDay(
   return [...sections.values()];
 }
 
-function NotificationsScroll({
-  children,
+export function flattenDays(
+  sections: { key: string; title: string; items: Notification[] }[],
+): NotificationListItem[] {
+  return sections.flatMap((section): NotificationListItem[] => [
+    { type: 'day', key: `day-${section.key}`, title: section.title },
+    ...section.items.map((item): NotificationListItem => ({
+      type: 'note',
+      key: `n-${item.id}`,
+      item,
+    })),
+  ]);
+}
+
+/** Отдельный компонент: useScreenInsets читает контекст, который создаёт Screen. */
+function NotificationsList({
+  rows,
+  renderItem,
+  header,
   onScroll,
 }: {
-  children: ReactNode;
-  onScroll: Parameters<typeof ScrollView>[0]['onScroll'];
+  rows: NotificationListItem[];
+  renderItem: ListRenderItem<NotificationListItem>;
+  header: ReactElement;
+  onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }) {
   const insets = useScreenInsets();
   return (
-    <ScrollView
+    <FlashList
+      data={rows}
+      renderItem={renderItem}
+      keyExtractor={keyOf}
+      getItemType={typeOf}
+      ListHeaderComponent={header}
       onScroll={onScroll}
       scrollEventThrottle={16}
       contentContainerStyle={{ paddingBottom: insets.bottom + spacing.md }}
       showsVerticalScrollIndicator={false}
-    >
-      {children}
-    </ScrollView>
+    />
   );
 }
 
+const keyOf = (row: NotificationListItem) => row.key;
+const typeOf = (row: NotificationListItem) => row.type;
+
 const styles = StyleSheet.create({
   guest: { gap: spacing.md, paddingTop: spacing.xl },
-  section: { marginTop: 22 },
-  sectionTitle: { fontFamily: fonts.semibold, marginBottom: spacing.xxs },
+  prompt: { marginTop: spacing.sm },
+  // 22 — прежний отступ секции дня сверху.
+  sectionTitle: { fontFamily: fonts.semibold, marginTop: 22, marginBottom: spacing.xxs },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },
   pressed: { opacity: 0.7 },
   icon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },

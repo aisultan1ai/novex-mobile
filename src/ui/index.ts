@@ -28,3 +28,4 @@ export { Text, type TextProps } from './Text';
 export { TextField, type TextFieldProps } from './TextField';
 export { useColors, useIsDark } from './theme';
 export * from './tokens';
+export { OfflineNote, useUpdatedAgo } from './OfflineNote';

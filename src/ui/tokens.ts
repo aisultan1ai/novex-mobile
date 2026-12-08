@@ -194,6 +194,13 @@ export const glass = {
   scrim: 'rgba(14,24,38,0.32)',
 } as const;
 
+/** Экран камеры (сканер): чёрный фон под превью и полупрозрачные круглые кнопки. */
+export const camera = {
+  background: '#000000',
+  text: '#FFFFFF',
+  button: 'rgba(0,0,0,0.45)',
+} as const;
+
 /** Текст и линии на тёмно-синем фоне (схема трекинга, онбординг) — одинаковы в обеих темах. */
 export const onDark = {
   text: '#FFFFFF',

@@ -10,6 +10,7 @@ import { Chip, Text, TextField, screenPadding, spacing, useColors } from '@/ui';
 
 import { PICKUP_SLOTS, isoDay, pickupDays, type DetailsFormValues } from './checkoutForm';
 import { ToggleRow } from './components';
+import { PvzField } from './PvzField';
 
 const WEEKDAYS = {
   ru: ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'],
@@ -22,22 +23,31 @@ const WEEKDAYS = {
  */
 export function DetailsStep({
   form,
-  pickup,
+  pickup: carrierPickup,
+  cse,
 }: {
   form: UseFormReturn<DetailsFormValues>;
   /** Перевозчик умеет забирать посылку курьером. */
   pickup: boolean;
+  /** CSE: города маршрута — можно сдать или получить посылку в пункте CSE. */
+  cse?: { from: string; to: string };
 }) {
   const { t } = useTranslation();
   const colors = useColors();
   const locale = useLocale();
   const { control, formState, setValue } = form;
   const err = (name: keyof DetailsFormValues) => fieldError(t, formState.errors[name]);
-  const [pickupRequested, pickupDate, pickupSlot] = useWatch({
+  const [pickupRequested, pickupDate, pickupSlot, senderPvz, senderPvzAddress] = useWatch({
     control,
-    name: ['pickupRequested', 'pickupDate', 'pickupSlot'],
+    name: ['pickupRequested', 'pickupDate', 'pickupSlot', 'senderPvz', 'senderPvzAddress'],
+  });
+  const [recipientPvz, recipientPvzAddress] = useWatch({
+    control,
+    name: ['recipientPvz', 'recipientPvzAddress'],
   });
   const opts = { shouldDirty: true, shouldValidate: formState.isSubmitted };
+  // Посылку сдают в пункт CSE сами — курьер к отправителю не нужен.
+  const pickup = carrierPickup && !(cse && senderPvz);
 
   return (
     <View style={styles.root}>
@@ -74,6 +84,39 @@ export function DetailsStep({
           />
         )}
       />
+
+      {cse ? (
+        <View style={styles.pvz}>
+          <Text variant="section" accessibilityRole="header" style={styles.section}>
+            {t('checkout.pvz.title')}
+          </Text>
+          <PvzField
+            title={t('checkout.pvz.handover')}
+            doorLabel={t('checkout.pvz.courier')}
+            city={cse.from}
+            guid={senderPvz}
+            address={senderPvzAddress}
+            error={err('senderPvz')}
+            onChange={(next) => {
+              setValue('senderPvz', next.guid, opts);
+              setValue('senderPvzAddress', next.address, opts);
+              if (next.guid) setValue('pickupRequested', false, opts);
+            }}
+          />
+          <PvzField
+            title={t('checkout.pvz.receive')}
+            doorLabel={t('checkout.pvz.door')}
+            city={cse.to}
+            guid={recipientPvz}
+            address={recipientPvzAddress}
+            error={err('recipientPvz')}
+            onChange={(next) => {
+              setValue('recipientPvz', next.guid, opts);
+              setValue('recipientPvzAddress', next.address, opts);
+            }}
+          />
+        </View>
+      ) : null}
 
       <View>
         <Text variant="section" accessibilityRole="header" style={styles.section}>
@@ -194,6 +237,7 @@ const styles = StyleSheet.create({
   root: { gap: spacing.md },
   section: { marginTop: spacing.xs, marginBottom: spacing.xxs },
   pickup: { gap: spacing.xs },
+  pvz: { gap: spacing.md },
   scroll: { marginHorizontal: -screenPadding },
   chips: { gap: spacing.xs, paddingHorizontal: screenPadding },
   slotTitle: { marginTop: spacing.xs },

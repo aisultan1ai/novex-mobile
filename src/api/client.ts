@@ -1,13 +1,6 @@
 import createClient from 'openapi-fetch';
 
 import { ApiError } from './errors';
-import {
-  MOBILE_AUTH,
-  type MobileLoginResponse,
-  type MobileLogoutRequest,
-  type MobileRefreshRequest,
-  type MobileTokenPair,
-} from './mobileAuth';
 import type { paths } from './schema';
 import type { TokenStore } from './tokens';
 
@@ -23,6 +16,13 @@ export interface ApiClientDeps {
   onSessionExpired: () => void;
   fetchImpl?: typeof fetch;
 }
+
+// Вход приложения (ТЗ 5.2): токены в теле ответа, refresh привязан к device_id.
+const MOBILE_AUTH = {
+  login: '/api/v1/mobile/auth/login',
+  refresh: '/api/v1/mobile/auth/refresh',
+  logout: '/api/v1/mobile/auth/logout',
+} as const;
 
 // На эти пути 401 означает «неверные данные», а не «истёк токен» — обновлять токен не нужно.
 // verify-email и reset-password отвечают 401 на недействительную ссылку из письма.
@@ -54,36 +54,38 @@ export function createApiClient(deps: ApiClientDeps) {
     }
   }
 
-  /** POST /mobile/auth/* — этих путей пока нет в schema.d.ts, поэтому мимо openapi-fetch. */
-  async function postMobileAuth(path: string, body: object) {
-    try {
-      return await fetchImpl(`${deps.apiOrigin}${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Locale': deps.getLocale() },
-        body: JSON.stringify(body),
-        credentials: 'omit',
-      });
-    } catch {
-      throw ApiError.network();
-    }
-  }
+  // /mobile/auth/* — без Bearer-токена и без автоматического обновления (иначе refresh
+  // вызывал бы сам себя). Ошибка сети → ApiError('network').
+  const authApi = createClient<paths>({
+    baseUrl: deps.apiOrigin,
+    fetch: async (request: Request) => {
+      const headers = new Headers(request.headers);
+      headers.set('X-Locale', deps.getLocale());
+      try {
+        return await fetchImpl(new Request(request, { headers, credentials: 'omit' }));
+      } catch {
+        throw ApiError.network();
+      }
+    },
+  });
 
   async function doRefresh(): Promise<string | null> {
     const refreshToken = await deps.tokens.getRefreshToken();
     if (!refreshToken) return null;
 
-    const body: MobileRefreshRequest = {
-      refresh_token: refreshToken,
-      device_id: await deps.getDeviceId(),
-    };
-    // Нет сети — postMobileAuth бросит ApiError('network'), сессию при этом не сбрасываем.
-    const response = await postMobileAuth(MOBILE_AUTH.refresh, body);
-    if (!response.ok) {
+    // Нет сети — authApi бросит ApiError('network'), сессию при этом не сбрасываем.
+    const {
+      data: pair,
+      error,
+      response,
+    } = await authApi.POST(MOBILE_AUTH.refresh, {
+      body: { refresh_token: refreshToken, device_id: await deps.getDeviceId() },
+    });
+    if (!pair) {
       if (response.status === 401 || response.status === 403) return null;
-      throw ApiError.fromResponse(response.status, await readJson(response));
+      throw ApiError.fromResponse(response.status, error);
     }
     // Старый refresh-токен уже недействителен — сохраняем новую пару целиком.
-    const pair = (await response.json()) as MobileTokenPair;
     await deps.tokens.setTokens({
       accessToken: pair.access_token,
       refreshToken: pair.refresh_token,
@@ -122,15 +124,14 @@ export function createApiClient(deps: ApiClientDeps) {
   }
 
   async function login(email: string, password: string) {
-    const response = await postMobileAuth(MOBILE_AUTH.login, {
-      email,
-      password,
-      device_id: await deps.getDeviceId(),
+    const {
+      data: result,
+      error,
+      response,
+    } = await authApi.POST(MOBILE_AUTH.login, {
+      body: { email, password, device_id: await deps.getDeviceId() },
     });
-    if (!response.ok) {
-      throw ApiError.fromResponse(response.status, await readJson(response));
-    }
-    const result = (await response.json()) as MobileLoginResponse;
+    if (!result) throw ApiError.fromResponse(response.status, error);
     await deps.tokens.setTokens({
       accessToken: result.access_token,
       refreshToken: result.refresh_token,
@@ -143,11 +144,9 @@ export function createApiClient(deps: ApiClientDeps) {
     try {
       const refreshToken = await deps.tokens.getRefreshToken();
       if (refreshToken) {
-        const body: MobileLogoutRequest = {
-          refresh_token: refreshToken,
-          device_id: await deps.getDeviceId(),
-        };
-        await postMobileAuth(MOBILE_AUTH.logout, body);
+        await authApi.POST(MOBILE_AUTH.logout, {
+          body: { refresh_token: refreshToken, device_id: await deps.getDeviceId() },
+        });
       }
     } catch {
       // Нет сети — локальный выход важнее.
@@ -158,7 +157,7 @@ export function createApiClient(deps: ApiClientDeps) {
 
   const api = createClient<paths>({ baseUrl: deps.apiOrigin, fetch: authFetch });
 
-  return { api, refreshSession, login, logout };
+  return { api, authFetch, refreshSession, login, logout };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>['api'];
@@ -180,12 +179,4 @@ export async function unwrap<T>(
     throw ApiError.fromResponse(result.response.status, result.error);
   }
   return result.data as T;
-}
-
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return undefined;
-  }
 }

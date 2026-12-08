@@ -1,14 +1,14 @@
 import { Clock, MapPin, X } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Modal, Pressable, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLocale } from '@/i18n/useLocale';
 import { cityLabel, REGIONAL_CITIES, resolveCity, searchCities } from '@/lib/cities';
 import { haptics } from '@/lib/haptics';
 import { useRecentCities } from './recentCities';
-import { SearchField, Text, screenPadding, sizes, spacing, useColors } from '@/ui';
+import { SearchField, Text, screenPadding, sizes, spacing, useColors, useIsDark } from '@/ui';
 
 export interface CityPickerProps {
   visible: boolean;
@@ -27,6 +27,16 @@ export function CityPicker({ visible, title, onSelect, onClose }: CityPickerProp
   const [query, setQuery] = useState('');
   const recent = useRecentCities((s) => s.cities);
   const remember = useRecentCities((s) => s.remember);
+  const isDark = useIsDark();
+
+  // Окно Modal на Android берёт цвет значков статус-бара у экрана в момент открытия. Под ним
+  // тёмная шапка главной со светлыми значками — на белом листе часы пропадали. Пока лист открыт,
+  // ставим значки под его фон; при закрытии стек возвращает прежний стиль.
+  useLayoutEffect(() => {
+    if (!visible) return;
+    const entry = StatusBar.pushStackEntry({ barStyle: isDark ? 'light-content' : 'dark-content' });
+    return () => StatusBar.popStackEntry(entry);
+  }, [visible, isDark]);
 
   const rows = useMemo<Row[]>(() => {
     if (query.trim()) {

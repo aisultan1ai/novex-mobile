@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, ChevronRight } from 'lucide-react-native';
+import { ArrowLeft, ChevronRight, ScanLine } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -42,7 +42,7 @@ const schema = z.object({
  *   «назад» · иллюстрация · «Где моя посылка?» · поле трек-номера · подсказка
  *   «Недавние» — строки 64 pt: номер, статус точкой и текстом (без сети тоже видны)
  *   футер: «Отследить»
- * Сканер штрихкода появится вместе с expo-camera — до тех пор кнопки нет, чтобы не обещать.
+ * Справа в поле — сканер штрихкода с этикетки (/scan).
  */
 export function TrackScreen() {
   const { t } = useTranslation();
@@ -108,6 +108,16 @@ export function TrackScreen() {
                 autoFocus={!params.number && recent.length === 0}
                 returnKeyType="search"
                 onSubmitEditing={() => void submit()}
+                accessory={
+                  <Pressable
+                    onPress={() => router.push('/scan')}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('scan.open')}
+                    hitSlop={spacing.xs}
+                  >
+                    <ScanLine color={colors.text} size={24} strokeWidth={1.75} />
+                  </Pressable>
+                }
               />
             )}
           />

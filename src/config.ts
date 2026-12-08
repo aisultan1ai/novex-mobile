@@ -32,6 +32,8 @@ export const config = {
   sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN || undefined,
   /** Адрес сайта для ссылок «Поделиться» (`<webUrl>/tracking/<номер>`). Пусто — делимся только номером. */
   webUrl: process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/+$/, '') || undefined,
-  /** Мок /mobile/auth/* до появления их на бэкенде (src/api/mobileAuth.ts). Только в development. */
-  mockMobileAuth: appEnv === 'development' && process.env.EXPO_PUBLIC_MOCK_MOBILE_AUTH === 'true',
+  /** Контакты поддержки (экран «Поддержка», заявка на удаление аккаунта). Пусто — строка скрыта. */
+  supportPhone: process.env.EXPO_PUBLIC_SUPPORT_PHONE?.trim() || undefined,
+  supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim() || undefined,
+  supportWhatsapp: process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP?.trim() || undefined,
 } as const;

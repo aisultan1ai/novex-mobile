@@ -1,6 +1,5 @@
 import { createApiClient, unwrap, type Locale } from '@/api/client';
 import { ApiError } from '@/api/errors';
-import { withMobileAuthMock } from '@/api/mobileAuth';
 import { createMemoryTokenStore, type TokenStore } from '@/api/tokens';
 
 const ORIGIN = 'https://api.test';
@@ -328,60 +327,6 @@ describe('API-клиент: вход и выход', () => {
 
     await expect(logout()).resolves.toBeUndefined();
     expect(await tokens.getRefreshToken()).toBeNull();
-  });
-});
-
-describe('мок /mobile/auth/*', () => {
-  function siteBackend() {
-    return jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = new Request(input, init);
-      const path = new URL(request.url).pathname;
-      if (path === '/api/v1/auth/login') {
-        const { email, password, device_id } = JSON.parse(await request.text()) as Record<
-          string,
-          string
-        >;
-        if (device_id !== undefined) return json(422, { detail: 'лишнее поле' });
-        if (password !== 'secret') return json(401, { detail: 'Неверный пароль' });
-        return json(200, { access_token: `site-${email}`, expires_in: 3600, profile });
-      }
-      return json(200, { path, auth: request.headers.get('Authorization') });
-    });
-  }
-
-  it('вход идёт через сайтовый /auth/login, остальные запросы — без изменений', async () => {
-    const backend = siteBackend();
-    const onSessionExpired = jest.fn();
-    const tokens = createMemoryTokenStore();
-    const { api, login } = createApiClient({
-      apiOrigin: ORIGIN,
-      tokens,
-      getDeviceId: async () => DEVICE_ID,
-      getLocale: () => 'ru',
-      onSessionExpired,
-      fetchImpl: withMobileAuthMock(backend as unknown as typeof fetch),
-    });
-
-    await expect(login('a@b.kz', 'secret')).resolves.toEqual(profile);
-    expect(await tokens.getAccessToken()).toBe('site-a@b.kz');
-
-    const data = await unwrap(api.GET('/api/v1/profile'));
-    expect(data).toEqual({ path: '/api/v1/profile', auth: 'Bearer site-a@b.kz' });
-  });
-
-  it('ошибка входа передаётся как есть; обновление токена недоступно', async () => {
-    const backend = siteBackend();
-    const { login, refreshSession } = createApiClient({
-      apiOrigin: ORIGIN,
-      tokens: createMemoryTokenStore({ accessToken: 'a', refreshToken: 'mock-refresh-token' }),
-      getDeviceId: async () => DEVICE_ID,
-      getLocale: () => 'ru',
-      onSessionExpired: jest.fn(),
-      fetchImpl: withMobileAuthMock(backend as unknown as typeof fetch),
-    });
-
-    await expect(login('a@b.kz', 'wrong')).rejects.toMatchObject({ message: 'Неверный пароль' });
-    await expect(refreshSession()).resolves.toBeNull();
   });
 });
 

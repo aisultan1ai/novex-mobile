@@ -40,6 +40,9 @@ const SLIDES = [
 ] as const;
 
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
+/** Под текст (три строки заголовка, четыре — подзаголовка), полоски, кнопку и верхнюю панель. */
+const TEXT_AND_CTA = 470;
+const MIN_SCENE_SCALE = 0.5;
 
 /** Смена слайда: текст появляется со сдвигом 12 pt (DESIGN-TZ 7). */
 const textIn: EntryExitAnimationFunction = () => {
@@ -65,7 +68,7 @@ export function OnboardingScreen() {
   const colors = useColors();
   const isDark = useIsDark();
   const safe = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const setSeen = useSettingsStore((s) => s.setOnboardingSeen);
   const setLocale = useSettingsStore((s) => s.setLocale);
@@ -95,7 +98,9 @@ export function OnboardingScreen() {
   });
 
   const locale: Locale = i18n.language === 'kk' ? 'kk' : 'ru';
-  const scale = Math.min(1, width / SCENE_W);
+  // Сцена ужимается и по высоте: на невысоких экранах текст и кнопка иначе налезают друг на друга.
+  const sceneRoom = height - safe.top - safe.bottom - TEXT_AND_CTA;
+  const scale = Math.min(1, width / SCENE_W, Math.max(MIN_SCENE_SCALE, sceneRoom / SCENE_H));
 
   return (
     <View
@@ -254,7 +259,7 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   scene: { alignItems: 'center', justifyContent: 'center', marginTop: spacing.xxs },
   blob: { position: 'absolute', borderRadius: radii.pill },
-  text: { paddingHorizontal: 28, marginTop: spacing.md },
+  text: { flex: 1, paddingHorizontal: 28, marginTop: spacing.md },
   title: { ...typography.hero, marginTop: 14 },
   subtitle: {
     marginTop: 14,
@@ -262,7 +267,14 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 25,
   },
-  bars: { flexDirection: 'row', gap: spacing.xs, marginTop: 28 },
+  // Полоски прижаты к низу: при смене слайда с другой длиной текста они не прыгают.
+  bars: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginTop: 'auto',
+    paddingTop: 28,
+    paddingBottom: spacing.md,
+  },
   bar: { flex: 1, paddingVertical: 4 },
   track: { height: 3, borderRadius: 2, overflow: 'hidden' },
   fill: { height: 3 },

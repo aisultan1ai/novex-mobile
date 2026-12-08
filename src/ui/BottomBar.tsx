@@ -11,6 +11,7 @@ import Animated, {
 
 import { Button, type ButtonProps } from './Button';
 import { GlassSurface } from './glass/GlassSurface';
+import { useScreenInsets } from './Screen';
 import { Text } from './Text';
 import { useColors } from './theme';
 import { motion, screenPadding, spacing, typography } from './tokens';
@@ -44,8 +45,15 @@ export function BottomBar({
   cta,
 }: BottomBarProps) {
   const colors = useColors();
+  // Стекло доходит до края экрана: Screen оставляет под футером safe area, закрываем её фоном панели.
+  const { footerSafe } = useScreenInsets();
   return (
-    <GlassSurface style={styles.bar}>
+    <GlassSurface
+      style={[
+        styles.bar,
+        footerSafe ? { marginBottom: -footerSafe, paddingBottom: footerSafe } : null,
+      ]}
+    >
       {progress !== undefined ? (
         <ProgressLine value={progress} from={progressFrom ?? progress} />
       ) : null}

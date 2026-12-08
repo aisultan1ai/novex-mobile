@@ -3,9 +3,11 @@ import { act, fireEvent } from '@testing-library/react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
+import { Text } from 'react-native';
 
 import CheckoutRoute from '../app/checkout/[draftId]';
 import PaymentRoute from '../app/payment/[draftId]';
+import { useCheckoutProgress } from '@/features/checkout/checkoutProgress';
 import * as checkout from '@/features/checkout/useCheckout';
 import * as profile from '@/features/profile/useProfile';
 import i18n from '@/i18n';
@@ -19,7 +21,11 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
   NotificationFeedbackType: { Error: 'error', Success: 'success' },
 }));
-jest.mock('expo-image-picker', () => ({}));
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn(async () => ({ granted: false })),
+  launchCameraAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+}));
 jest.mock('expo-document-picker', () => ({}));
 jest.mock('expo-clipboard', () => ({
   setStringAsync: jest.fn(async () => true),
@@ -34,7 +40,6 @@ jest.mock('@/features/checkout/useCheckout', () => ({
   useSubmitShipment: jest.fn(),
   useCseRecalc: jest.fn(),
   useBankTransfer: jest.fn(),
-  usePaymentStatus: jest.fn(),
   useUploadProof: jest.fn(),
   usePayByContract: jest.fn(),
 }));
@@ -85,11 +90,14 @@ const routes = {
   index: () => null,
   'checkout/[draftId]': CheckoutRoute,
   'payment/[draftId]': PaymentRoute,
+  'order-placed': () => <Text>экран успеха</Text>,
+  orders: () => <Text>список заказов</Text>,
 };
 
 beforeEach(async () => {
   await act(() => i18n.changeLanguage('ru'));
   useSessionStore.setState({ status: 'signedIn' });
+  useCheckoutProgress.setState({ byDraft: {} });
   p.useProfile.mockReturnValue({ data: undefined } as never);
   p.useAddressBook.mockReturnValue({ data: [] } as never);
   p.useContract.mockReturnValue({ data: undefined } as never);
@@ -97,7 +105,6 @@ beforeEach(async () => {
   c.useCseRecalc.mockReturnValue({ ...mutation, data: undefined } as never);
   c.useUploadProof.mockReturnValue(mutation as never);
   c.usePayByContract.mockReturnValue(mutation as never);
-  c.usePaymentStatus.mockReturnValue({ data: undefined } as never);
   c.useBankTransfer.mockReturnValue({
     isPending: false,
     isError: false,
@@ -143,6 +150,48 @@ describe('оформление', () => {
     await renderRouter(routes, { initialUrl: '/checkout/7', wrapper });
     expect(await screen.findByRole('header', { name: 'Оплата' })).toBeTruthy();
   });
+
+  it('незаконченное оформление продолжается с сохранённого шага', async () => {
+    c.useDraft.mockReturnValue({ isPending: false, isError: false, data: draft('draft') } as never);
+    const party = {
+      city: 'Алматы',
+      street: 'Абая',
+      house: '1',
+      apartment: '',
+      entrance: '',
+      floor: '',
+      postalCode: '',
+      fullName: 'Иван Петров',
+      phone: '+7 701 123 45 67',
+      taxId: '123456789012',
+      saveToBook: false,
+    };
+    useCheckoutProgress.getState().save(7, {
+      step: 'recipient',
+      sender: party as never,
+      recipient: { ...party, city: 'Астана', fullName: 'Анна Ким' } as never,
+      details: {
+        contents: '',
+        declaredValue: '',
+        insurance: false,
+        fragile: false,
+        callBeforeDelivery: false,
+        pickupRequested: false,
+        pickupDate: '',
+        pickupSlot: '',
+        senderPvz: '',
+        senderPvzAddress: '',
+        recipientPvz: '',
+        recipientPvzAddress: '',
+      },
+    });
+    // ИИН/БИН на устройстве не хранится.
+    expect(useCheckoutProgress.getState().byDraft[7]?.sender).not.toHaveProperty('taxId');
+
+    await renderRouter(routes, { initialUrl: '/checkout/7', wrapper });
+    expect(await screen.findByRole('header', { name: 'Получатель' })).toBeTruthy();
+    expect(screen.getByDisplayValue('Анна Ким')).toBeTruthy();
+  });
 });
 
 describe('оплата', () => {
@@ -159,6 +208,27 @@ describe('оплата', () => {
     expect(screen.getByRole('button', { name: 'Скопировать: IBAN' })).toBeTruthy();
     expect(screen.queryByText('По договору')).toBeNull();
     expect(screen.getByRole('button', { name: 'Прикрепить чек' })).toBeTruthy();
+  });
+
+  it('чек: выбор камера / галерея / файл; без доступа к камере — объяснение, не тихая галерея', async () => {
+    c.useDraft.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: draft('awaiting_payment'),
+    } as never);
+    await renderRouter(routes, { initialUrl: '/payment/7', wrapper });
+
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Прикрепить чек' })));
+    expect(screen.getByRole('button', { name: 'Сфотографировать' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Из галереи' })).toBeTruthy();
+    // «Файл PDF» — и в листе, и кнопкой под реквизитами.
+    expect(screen.getAllByRole('button', { name: 'Файл PDF' })).toHaveLength(2);
+
+    await act(async () =>
+      fireEvent.press(screen.getByRole('button', { name: 'Сфотографировать' })),
+    );
+    expect(await screen.findByText('Нет доступа к камере')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Открыть настройки' })).toBeTruthy();
   });
 
   it('договорной компании предлагается оплата по договору', async () => {
@@ -186,5 +256,24 @@ describe('оплата', () => {
     await renderRouter(routes, { initialUrl: '/payment/7', wrapper });
     expect(screen.getByText('Чек на проверке')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'К заказам' })).toBeTruthy();
+    // Чек уже на проверке — новый платёж (initiate-bank-transfer) не запрашиваем.
+    expect(c.useBankTransfer).toHaveBeenLastCalledWith(7, false);
+  });
+
+  it('оплаченный заказ — экран успеха', async () => {
+    c.useDraft.mockReturnValue({ isPending: false, isError: false, data: draft('paid') } as never);
+    await renderRouter(routes, { initialUrl: '/payment/7', wrapper });
+    expect(await screen.findByText('экран успеха')).toBeTruthy();
+  });
+
+  it('отменённый заказ не показывает «Заказ оформлен»', async () => {
+    c.useDraft.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: draft('cancelled'),
+    } as never);
+    await renderRouter(routes, { initialUrl: '/payment/7', wrapper });
+    expect(await screen.findByText('список заказов')).toBeTruthy();
+    expect(screen.queryByText('экран успеха')).toBeNull();
   });
 });

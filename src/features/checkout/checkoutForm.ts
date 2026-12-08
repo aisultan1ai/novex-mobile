@@ -30,6 +30,9 @@ export const partySchema = addressSchema.extend({
 
 export type PartyFormValues = z.infer<typeof partySchema>;
 
+/** Клиент выбрал «Пункт CSE», но сам пункт ещё не отметил. */
+export const PVZ_PENDING = '?';
+
 /** Вложение, объявленная ценность, услуги и вызов курьера. */
 export const detailsSchema = z
   .object({
@@ -48,10 +51,24 @@ export const detailsSchema = z
     pickupRequested: z.boolean(),
     pickupDate: z.string(),
     pickupSlot: z.string(),
+    /** CSE: пункт, куда отправитель сам сдаёт посылку; пусто — забор от двери. */
+    senderPvz: z.string(),
+    senderPvzAddress: z.string(),
+    /** CSE: пункт, где получатель забирает посылку; пусто — доставка до двери. */
+    recipientPvz: z.string(),
+    recipientPvzAddress: z.string(),
   })
   .superRefine((v, ctx) => {
-    if (!v.pickupRequested) return;
-    if (!v.pickupDate) {
+    if (v.senderPvz === PVZ_PENDING) {
+      ctx.addIssue({ code: 'custom', path: ['senderPvz'], message: 'validation.pvz' });
+    }
+    if (v.recipientPvz === PVZ_PENDING) {
+      ctx.addIssue({ code: 'custom', path: ['recipientPvz'], message: 'validation.pvz' });
+    }
+    // Сдача в пункт CSE заменяет вызов курьера.
+    if (!v.pickupRequested || v.senderPvz) return;
+    // Пустая или уже недоступная дата (прошла, пока черновик лежал) — выбрать заново.
+    if (!isPickupDayAvailable(v.pickupDate)) {
       ctx.addIssue({ code: 'custom', path: ['pickupDate'], message: 'validation.pickupDate' });
     }
     if (!v.pickupSlot) {
@@ -124,19 +141,34 @@ export function initialRecipient(draft: OrderDraft): PartyFormValues {
     : emptyParty(draft.to_city_snapshot);
 }
 
-export function initialDetails(draft: OrderDraft): DetailsFormValues {
+export function initialDetails(draft: OrderDraft, now = new Date()): DetailsFormValues {
   const pkg = draft.packages[0];
-  return {
-    contents: pkg?.description ?? '',
-    declaredValue:
-      pkg?.declared_value != null ? String(Math.round(Number(pkg.declared_value))) : '',
-    insurance: draft.insurance ?? false,
-    fragile: draft.fragile ?? false,
-    callBeforeDelivery: draft.call_before_delivery ?? false,
-    pickupRequested: draft.pickup_requested ?? false,
-    pickupDate: draft.pickup_date ?? '',
-    pickupSlot: draft.pickup_time_slot ?? '',
-  };
+  return withFreshPickup(
+    {
+      contents: pkg?.description ?? '',
+      declaredValue:
+        // «1500.00» → «1500», «1500.50» → «1500.5»: без округления, тиыны не теряются.
+        pkg?.declared_value != null ? String(Number(pkg.declared_value)) : '',
+      insurance: draft.insurance ?? false,
+      fragile: draft.fragile ?? false,
+      callBeforeDelivery: draft.call_before_delivery ?? false,
+      pickupRequested: draft.pickup_requested ?? false,
+      pickupDate: draft.pickup_date ?? '',
+      pickupSlot: draft.pickup_time_slot ?? '',
+      senderPvz: draft.sender_pvz_guid ?? '',
+      senderPvzAddress: '',
+      recipientPvz: draft.recipient_pvz_guid ?? '',
+      recipientPvzAddress: '',
+    },
+    now,
+  );
+}
+
+/** Сохранённая дата забора, которая уже прошла, сбрасывается — клиент выберет новую. */
+export function withFreshPickup(details: DetailsFormValues, now = new Date()): DetailsFormValues {
+  return details.pickupDate && !isPickupDayAvailable(details.pickupDate, now)
+    ? { ...details, pickupDate: '' }
+    : details;
 }
 
 const toParty = (p: PartyFormValues): components['schemas']['ShipmentPartyInput'] => ({
@@ -149,6 +181,19 @@ const toParty = (p: PartyFormValues): components['schemas']['ShipmentPartyInput'
   postal_code: p.postalCode.trim() || null,
   save_to_address_book: p.saveToBook,
 });
+
+export type DeliveryType = ShipmentDetails['delivery_type'];
+
+/** Склад (пункт CSE) или дверь с каждой стороны → тип доставки API. Не CSE — всегда «дверь–дверь». */
+export function deliveryType(
+  details: Pick<DetailsFormValues, 'senderPvz' | 'recipientPvz'>,
+  cse: boolean,
+): DeliveryType {
+  if (!cse) return 'door_to_door';
+  const from = details.senderPvz ? 'warehouse' : 'door';
+  const to = details.recipientPvz ? 'warehouse' : 'door';
+  return `${from}_to_${to}`;
+}
 
 export const toAmount = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
 
@@ -164,7 +209,11 @@ export function toShipmentDetails(
 ): ShipmentDetails {
   const { details } = parts;
   const declared = toAmount(details.declaredValue);
-  const pickup = supportsPickup(draft.carrier_code_snapshot) && details.pickupRequested;
+  const cse = isCse(draft.carrier_code_snapshot);
+  const pickup =
+    supportsPickup(draft.carrier_code_snapshot) &&
+    details.pickupRequested &&
+    !(cse && details.senderPvz);
   return {
     sender: toParty(parts.sender),
     recipient: toParty(parts.recipient),
@@ -184,7 +233,9 @@ export function toShipmentDetails(
     insurance: details.insurance,
     fragile: details.fragile,
     call_before_delivery: details.callBeforeDelivery,
-    delivery_type: 'door_to_door',
+    delivery_type: deliveryType(details, cse),
+    sender_pvz_guid: cse && details.senderPvz ? details.senderPvz : null,
+    recipient_pvz_guid: cse && details.recipientPvz ? details.recipientPvz : null,
     pickup_requested: pickup,
     pickup_date: pickup ? details.pickupDate : null,
     pickup_time_slot: pickup ? details.pickupSlot : null,
@@ -201,6 +252,11 @@ export function pickupDays(now: Date = new Date(), count = 6): Date[] {
     if (d.getDay() !== 0) days.push(new Date(d));
   }
   return days;
+}
+
+/** Дату забора можно выбрать: она среди ближайших дней для вызова курьера. */
+export function isPickupDayAvailable(iso: string, now: Date = new Date()): boolean {
+  return pickupDays(now).some((d) => isoDay(d) === iso);
 }
 
 /** Дата в формате API (YYYY-MM-DD) без сдвига часового пояса. */
