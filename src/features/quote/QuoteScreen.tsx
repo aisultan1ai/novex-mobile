@@ -1,13 +1,13 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useIsFocused, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { FileText, History, Package } from 'lucide-react-native';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter, useIsFocused } from 'expo-router';
+import { FileText, History, Package } from '@/ui/icons';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useController, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { HERO_OVERLAP, HomeHero } from '@/features/home/HomeHero';
+import { HomeHero } from '@/features/home/HomeHero';
 import { useLocale } from '@/i18n/useLocale';
 import { cityLabel } from '@/lib/cities';
 import { fieldError, onInvalidForm } from '@/lib/forms';
@@ -19,9 +19,8 @@ import {
   Screen,
   Sheet,
   Text,
-  radii,
+  fonts,
   screenPadding,
-  shadows,
   sizes,
   spacing,
   useColors,
@@ -47,8 +46,8 @@ import { useCalculateQuote } from './useQuote';
  * Главная (DESIGN.md). Доступна гостю: вход понадобится только на «Оформить».
  *
  *   ScrollView
- *   ├── HomeHero (navy) ─ «novex.», приветствие, активная посылка со шкалой этапов, «Отследить»
- *   └── лист «Новая отправка» (наезжает на шапку)
+ *   ├── HomeHero ─ приветствие, стопка активных посылок (синяя спереди), «Отследить» / «Сканер»
+ *   └── «Новая отправка»
  *       ├── RouteCard ─ коды городов, «Откуда» / «Куда», кнопка «поменять»
  *       ├── недавние маршруты ─ чипы, подставляют оба города
  *       ├── «Что отправляете» ─ Посылка / Документы
@@ -64,7 +63,6 @@ export function QuoteScreen() {
   const router = useRouter();
   const colors = useColors();
   const locale = useLocale();
-  const focused = useIsFocused();
   const saved = useQuoteDraft((s) => s.form);
   const save = useQuoteDraft((s) => s.save);
   const recentRoutes = useRecentRoutes((s) => s.routes);
@@ -143,14 +141,11 @@ export function QuoteScreen() {
         </View>
       }
     >
-      {focused ? <StatusBar style="light" /> : null}
       <HomeScroll>
         <HomeHero />
 
-        <View
-          style={[styles.sheet, { backgroundColor: colors.background, boxShadow: shadows.sheet }]}
-        >
-          <Text variant="title" accessibilityRole="header">
+        <View style={styles.sheet}>
+          <Text variant="title" style={styles.sheetTitle} accessibilityRole="header">
             {t('quote.title')}
           </Text>
 
@@ -282,13 +277,22 @@ export function QuoteScreen() {
 /** Прокрутка с отступом снизу под кнопку и таб-бар. */
 function HomeScroll({ children }: { children: ReactNode }) {
   const insets = useScreenInsets();
+  const focused = useIsFocused();
+  // Пока синяя шапка под статус-баром — значки светлые; прокрутили ниже — системные.
+  const [overHero, setOverHero] = useState(true);
   return (
     <ScrollView
+      onScroll={(e) => {
+        const next = e.nativeEvent.contentOffset.y < 160;
+        if (next !== overHero) setOverHero(next);
+      }}
+      scrollEventThrottle={32}
       contentContainerStyle={{ paddingBottom: insets.bottom + spacing.md }}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       showsVerticalScrollIndicator={false}
     >
+      {focused ? <StatusBar style={overHero ? 'light' : 'auto'} /> : null}
       {children}
     </ScrollView>
   );
@@ -296,20 +300,17 @@ function HomeScroll({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   sheet: {
-    marginTop: -HERO_OVERLAP,
-    borderTopLeftRadius: radii.sheet - 4,
-    borderTopRightRadius: radii.sheet - 4,
-    paddingHorizontal: screenPadding,
-    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.md,
     gap: spacing.lg,
   },
+  sheetTitle: { paddingHorizontal: screenPadding - spacing.md },
   routeGroup: { gap: spacing.sm },
-  recentScroll: { marginHorizontal: -screenPadding },
-  recent: { gap: spacing.xs, paddingHorizontal: screenPadding },
+  recentScroll: { marginHorizontal: -spacing.md },
+  recent: { gap: spacing.xs, paddingHorizontal: spacing.md },
   section: { gap: spacing.sm },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   kinds: { flexDirection: 'row', gap: spacing.xs },
-  link: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
+  link: { fontFamily: fonts.semibold, fontSize: 14 },
   customLink: {
     alignSelf: 'flex-start',
     minHeight: sizes.hitTarget - 16,

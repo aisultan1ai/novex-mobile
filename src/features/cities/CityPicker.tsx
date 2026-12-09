@@ -1,4 +1,4 @@
-import { Clock, MapPin, X } from 'lucide-react-native';
+import { Clock, MapPin, X } from '@/ui/icons';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Modal, Pressable, StatusBar, StyleSheet, View } from 'react-native';

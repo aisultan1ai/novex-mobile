@@ -1,5 +1,5 @@
-import { Redirect, Tabs } from 'expo-router';
-import { Bell, House, Package, UserRound } from 'lucide-react-native';
+import { Redirect, Tabs, useRouter } from 'expo-router';
+import { Bell, House, Package, UserRound } from '@/ui/icons';
 import { useTranslation } from 'react-i18next';
 
 import { useHasUnread } from '@/features/notifications/useNotifications';
@@ -8,11 +8,13 @@ import { useSettingsHydrated, useSettingsStore } from '@/store/settings';
 import { TabBar, type TabBarItem } from '@/ui/TabBar';
 
 /**
- * Нижняя навигация (DESIGN.md): четыре вкладки с подписями. «Отследить по номеру» живёт на главной
+ * Нижняя навигация (направление E): четыре вкладки в стеклянной капсуле и круглая кнопка поиска
+ * по трек-номеру справа (iOS). «Отследить по номеру» есть и на главной
  * и в поиске заказов, экран ввода номера — обычный экран стека /track.
  */
 export default function TabLayout() {
   const { t } = useTranslation();
+  const router = useRouter();
   const hasUnread = useHasUnread();
   const hydrated = useSettingsHydrated();
   const onboardingSeen = useSettingsStore((s) => s.onboardingSeen);
@@ -37,7 +39,13 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
-      tabBar={(props) => <TabBar {...props} items={items} />}
+      tabBar={(props) => (
+        <TabBar
+          {...props}
+          items={items}
+          search={{ label: t('tabs.search'), onPress: () => router.push('/track') }}
+        />
+      )}
     >
       <Tabs.Screen name="index" options={{ title: t('tabs.home') }} />
       <Tabs.Screen name="orders" options={{ title: t('tabs.orders') }} />

@@ -1,29 +1,23 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
+import { useLocale } from '@/i18n/useLocale';
+import { cityLabel } from '@/lib/cities';
 import { formatMoney } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { useSessionStore } from '@/store/session';
 import {
   BottomBar,
-  Chip,
-  GlassSurface,
+  BrandFormScreen,
   RequestError,
-  RouteCodes,
-  Screen,
+  Segmented,
   Skeleton,
   SkeletonGroup,
   StateView,
-  Text,
-  fonts,
   radii,
-  screenPadding,
-  sizes,
   spacing,
-  useColors,
   useScreenInsets,
 } from '@/ui';
 
@@ -33,15 +27,10 @@ import { matchPreset } from './quoteForm';
 import { computeBadges, sortTariffs, type TariffSort } from './tariffs';
 import { useCreateDraftFromQuote, useQuoteSession, useSelectTariff } from './useQuote';
 
-const ANDROID = Platform.OS === 'android';
-const HEADER = ANDROID ? 64 : 44;
-
 /**
  * Тарифы (DESIGN-TZ 6.4).
- *   Screen
- *   ├── overlay: стеклянная шапка «назад · Тарифы» (контент прокручивается под ней)
- *   ├── RouteCodes md + «Посылка M · 3,5 кг · тарифов: N»
- *   ├── чипы сортировки
+ *   BrandFormScreen ─ синяя шапка: маршрут «Алматы → Астана», «Посылка M · 3,5 кг · тарифов: N»
+ *   ├── сегменты сортировки «Сначала дешевле / быстрее» (на белом листе)
  *   ├── TariffCard × N | скелетоны | пусто | ошибка
  *   └── footer: BottomBar — прогресс 25 %, итог выбранного тарифа, «Оформить»
  *
@@ -50,6 +39,7 @@ const HEADER = ANDROID ? 64 : 44;
 export function TariffsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const locale = useLocale();
   const params = useLocalSearchParams<{ id: string; token?: string }>();
   const quoteId = Number(params.id);
   const token = params.token || null;
@@ -118,10 +108,18 @@ export function TariffsScreen() {
     .filter(Boolean)
     .join(' · ');
 
+  const route =
+    form.fromCity && form.toCity
+      ? `${cityLabel(form.fromCity, locale)} → ${cityLabel(form.toCity, locale)}`
+      : t('tariffs.title');
+
   return (
-    <Screen
-      padded={false}
-      overlay={<TariffsHeader title={t('tariffs.title')} onBack={() => router.back()} />}
+    <BrandFormScreen
+      title={route}
+      subtitle={summary}
+      onBack={() => router.back()}
+      scroll={false}
+      contentStyle={styles.panel}
       footer={
         quotes.length > 0 ? (
           <BottomBar
@@ -142,27 +140,18 @@ export function TariffsScreen() {
       <TariffsList
         header={
           <View style={styles.head}>
-            {form.fromCity && form.toCity ? (
-              <RouteCodes from={form.fromCity} to={form.toCity} size="md" />
-            ) : null}
-            <Text variant="label" tone="muted" style={styles.summary}>
-              {summary}
-            </Text>
-            <View style={styles.sorts} accessibilityRole="radiogroup">
-              {(['price', 'eta'] as const).map((value) => (
-                <Chip
-                  key={value}
-                  variant="outline"
-                  label={value === 'price' ? t('tariffs.sortCheap') : t('tariffs.sortFast')}
-                  selected={sort === value}
-                  onPress={() => {
-                    if (sort === value) return;
-                    haptics.select();
-                    setSort(value);
-                  }}
-                />
-              ))}
-            </View>
+            <Segmented
+              items={[
+                { value: 'price', label: t('tariffs.sortCheap') },
+                { value: 'eta', label: t('tariffs.sortFast') },
+              ]}
+              value={sort}
+              onChange={(value) => {
+                if (sort === value) return;
+                haptics.select();
+                setSort(value);
+              }}
+            />
           </View>
         }
         state={
@@ -193,7 +182,7 @@ export function TariffsScreen() {
         )}
         footer={<RequestError error={select.error ?? createDraft.error} />}
       />
-    </Screen>
+    </BrandFormScreen>
   );
 }
 
@@ -225,65 +214,17 @@ function TariffsList({
         </>
       }
       ListFooterComponent={footer}
-      contentContainerStyle={[
-        styles.list,
-        { paddingTop: HEADER + spacing.sm, paddingBottom: insets.bottom + spacing.lg },
-      ]}
+      contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + spacing.lg }]}
       ItemSeparatorComponent={Separator}
       showsVerticalScrollIndicator={false}
     />
   );
 }
 
-function TariffsHeader({ title, onBack }: { title: string; onBack: () => void }) {
-  const { t } = useTranslation();
-  const colors = useColors();
-  return (
-    <GlassSurface style={[styles.header, { height: HEADER }]} bordered={false}>
-      <Pressable
-        onPress={onBack}
-        accessibilityRole="button"
-        accessibilityLabel={t('common.back')}
-        style={styles.back}
-      >
-        <ArrowLeft color={colors.text} size={24} strokeWidth={1.75} />
-      </Pressable>
-      <Text
-        accessibilityRole="header"
-        style={[styles.headerTitle, ANDROID ? styles.headerTitleAndroid : styles.headerTitleIos]}
-        numberOfLines={1}
-      >
-        {title}
-      </Text>
-      {ANDROID ? null : <View style={styles.back} />}
-    </GlassSurface>
-  );
-}
-
 const styles = StyleSheet.create({
-  header: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: ANDROID ? 4 : spacing.xs,
-    borderRadius: 0,
-  },
-  back: {
-    width: sizes.hitTarget,
-    height: sizes.hitTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: { flex: 1 },
-  headerTitleIos: { textAlign: 'center', fontFamily: fonts.medium, fontSize: 18 },
-  headerTitleAndroid: { fontFamily: fonts.semibold, fontSize: 20 },
-  list: { paddingHorizontal: screenPadding },
-  head: { gap: spacing.xxs, marginBottom: spacing.md },
-  summary: { fontSize: 14 },
-  sorts: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.sm },
+  panel: { paddingHorizontal: 0, paddingTop: 0 },
+  list: { paddingHorizontal: 20, paddingTop: spacing.lg },
+  head: { marginBottom: spacing.md },
   gap: { height: spacing.sm },
 });
 

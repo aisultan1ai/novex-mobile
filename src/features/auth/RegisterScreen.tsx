@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Linking from 'expo-linking';
+import { Building2, FileText, Mail, Phone, User } from '@/ui/icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -17,7 +18,6 @@ import {
   Button,
   Chip,
   RequestError,
-  Screen,
   Switch,
   Text,
   TextField,
@@ -26,7 +26,14 @@ import {
   useColors,
 } from '@/ui';
 
-import { AuthHeading, AuthScroll, AuthTopBar, PasswordField, useBackToSignIn } from './AuthChrome';
+import {
+  AuthHeading,
+  AuthScreen,
+  AuthScroll,
+  AuthTopBar,
+  PasswordField,
+  useBackToSignIn,
+} from './AuthChrome';
 import {
   PASSWORD_MIN,
   registerApiFields,
@@ -96,7 +103,7 @@ export function RegisterScreen() {
   const terms = legalUrl('terms', locale);
 
   return (
-    <Screen
+    <AuthScreen
       footer={
         <View style={styles.footer}>
           <Button
@@ -108,9 +115,8 @@ export function RegisterScreen() {
       }
     >
       <AuthTopBar />
+      <AuthHeading title={t('register.title')} text={t('register.subtitle')} />
       <AuthScroll>
-        <AuthHeading title={t('register.title')} text={t('register.subtitle')} />
-
         <View
           style={styles.types}
           accessibilityRole="radiogroup"
@@ -143,6 +149,7 @@ export function RegisterScreen() {
                 <TextField
                   ref={field.ref}
                   label={t('register.companyName')}
+                  icon={Building2}
                   placeholder={t('register.companyNamePlaceholder')}
                   value={field.value}
                   onChangeText={field.onChange}
@@ -161,6 +168,7 @@ export function RegisterScreen() {
               <TextField
                 ref={field.ref}
                 label={isCompany ? t('register.contactName') : t('register.fullName')}
+                icon={User}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
@@ -178,6 +186,7 @@ export function RegisterScreen() {
               <TextField
                 ref={field.ref}
                 label={isCompany ? t('register.bin') : t('register.iin')}
+                icon={FileText}
                 hint={t('register.taxIdHint')}
                 value={field.value}
                 onChangeText={(v) => field.onChange(v.replace(/\D/g, '').slice(0, 12))}
@@ -195,6 +204,7 @@ export function RegisterScreen() {
               <TextField
                 ref={field.ref}
                 label={t('auth.email')}
+                icon={Mail}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
@@ -213,6 +223,7 @@ export function RegisterScreen() {
               <TextField
                 ref={field.ref}
                 label={t('register.phone')}
+                icon={Phone}
                 hint={t('register.optional')}
                 placeholder="+7 701 000 00 00"
                 value={field.value}
@@ -259,7 +270,7 @@ export function RegisterScreen() {
                         variant="label"
                         accessibilityRole="link"
                         onPress={() => void Linking.openURL(privacy)}
-                        style={[styles.link, { color: colors.strong }]}
+                        style={[styles.link, { color: colors.link }]}
                       >
                         {t('register.privacy')}
                       </Text>
@@ -268,7 +279,7 @@ export function RegisterScreen() {
                         variant="label"
                         accessibilityRole="link"
                         onPress={() => void Linking.openURL(terms)}
-                        style={[styles.link, { color: colors.strong }]}
+                        style={[styles.link, { color: colors.link }]}
                       >
                         {t('register.terms')}
                       </Text>
@@ -305,7 +316,7 @@ export function RegisterScreen() {
           </View>
         ) : null}
       </AuthScroll>
-    </Screen>
+    </AuthScreen>
   );
 }
 

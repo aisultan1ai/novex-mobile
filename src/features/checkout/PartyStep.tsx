@@ -1,4 +1,4 @@
-import { BookUser } from 'lucide-react-native';
+import { BookUser } from '@/ui/icons';
 import { Controller, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';

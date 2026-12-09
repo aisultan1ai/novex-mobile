@@ -15,6 +15,7 @@ export { Timeline, type TimelineItem } from './Timeline';
 export { usePressScale } from './usePressScale';
 export { Screen, useScreenInsets, type ScreenProps } from './Screen';
 export { SearchField, type SearchFieldProps } from './SearchField';
+export { Segmented, type SegmentedProps } from './Segmented';
 export { CollapsedHeader, LargeTitle, useCollapsingTitle } from './LargeTitle';
 export { GlassSurface, type GlassSurfaceProps } from './glass/GlassSurface';
 export { useReduceTransparency } from './glass/useReduceTransparency';
@@ -25,7 +26,28 @@ export { Skeleton, SkeletonGroup } from './Skeleton';
 export { StateView, type StateViewProps } from './StateView';
 export { SwipeToConfirm, type SwipeToConfirmProps } from './SwipeToConfirm';
 export { Text, type TextProps } from './Text';
-export { TextField, type TextFieldProps } from './TextField';
+export { FieldSurface, TextField, type TextFieldProps } from './TextField';
 export { useColors, useIsDark } from './theme';
 export * from './tokens';
 export { OfflineNote, useUpdatedAgo } from './OfflineNote';
+export {
+  BrandBackdrop,
+  BrandPanel,
+  BrandPill,
+  GlassIconButton,
+  Pulse,
+  RouteProgress,
+  type BrandBackdropProps,
+  type BrandPanelProps,
+  type GlassIconButtonProps,
+  type RouteProgressProps,
+} from './brand';
+export type { LucideIcon as LucideIconLike } from 'lucide-react-native';
+export {
+  BrandAmount,
+  BrandFormScreen,
+  BrandSteps,
+  BrandTabHeader,
+  GlassCard,
+  type BrandFormScreenProps,
+} from './BrandForm';

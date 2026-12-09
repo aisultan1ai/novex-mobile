@@ -1,4 +1,5 @@
-import { Fingerprint, ScanFace } from 'lucide-react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Fingerprint, ScanFace, ShieldCheck, Zap } from '@/ui/icons';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
@@ -6,7 +7,20 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { logout } from '@/api/endpoints/auth';
 import { useSessionStore } from '@/store/session';
 import { useSettingsStore } from '@/store/settings';
-import { Button, Logo, Screen, Sheet, Text, screenPadding, spacing, useColors } from '@/ui';
+import { useProfile } from '@/features/profile/useProfile';
+import {
+  BrandBackdrop,
+  Button,
+  Pulse,
+  Screen,
+  Text,
+  Wordmark,
+  fonts,
+  onDark,
+  screenPadding,
+  spacing,
+  useColors,
+} from '@/ui';
 
 import { authenticate, useBiometricSupport, type BiometricKind } from './biometrics';
 
@@ -102,25 +116,24 @@ export function BiometricGate({ children }: { children: ReactNode }) {
           <LockScreen label={label} kind={support?.kind} onUnlock={() => void unlock()} />
         </View>
       ) : null}
-      <Sheet
-        visible={offer && !locked}
-        onClose={setOffered}
-        title={t('biometrics.offerTitle', { method: label })}
-        message={t('biometrics.offerText')}
-        closeLabel={t('common.close')}
-      >
-        <Button
-          variant="secondary"
-          title={t('biometrics.later')}
-          style={styles.flex}
-          onPress={setOffered}
-        />
-        <Button title={t('biometrics.enable')} style={styles.flex} onPress={() => void enable()} />
-      </Sheet>
+      {offer && !locked ? (
+        <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+          <OfferScreen
+            label={label}
+            kind={support?.kind}
+            onEnable={() => void enable()}
+            onLater={setOffered}
+          />
+        </View>
+      ) : null}
     </>
   );
 }
 
+/**
+ * Экран блокировки (макет F1): синий фон, приветствие по имени, живой значок Face ID / отпечатка
+ * с расходящимися волнами. Снизу — «Открыть» и «Войти по паролю» (выход из аккаунта).
+ */
 function LockScreen({
   label,
   kind,
@@ -132,42 +145,188 @@ function LockScreen({
 }) {
   const { t } = useTranslation();
   const colors = useColors();
+  const profile = useProfile();
   const Icon = kind === 'fingerprint' ? Fingerprint : ScanFace;
+  const name = profile.data?.full_name?.trim() ?? '';
+  const firstName = name.split(/\s+/)[0] ?? '';
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+
   return (
     <Screen
+      padded={false}
+      edges={[]}
+      background={colors.brand}
       footer={
         <View style={styles.footer}>
           <Button
-            size="large"
+            variant="onBrand"
             icon={Icon}
             title={t('biometrics.unlock', { method: label })}
             onPress={onUnlock}
           />
           <Button
-            variant="ghost"
+            variant="glass"
             title={t('biometrics.usePassword')}
             onPress={() => void logout()}
           />
         </View>
       }
     >
+      <StatusBar style="light" />
+      <BrandBackdrop arcY={320} />
       <View style={styles.center}>
-        <Logo size={40} />
-        <Icon color={colors.strong} size={56} strokeWidth={1.5} />
-        <Text variant="heading" accessibilityRole="header" style={styles.text}>
-          {t('biometrics.lockedTitle')}
+        <Wordmark size={22} onDark />
+        {initials ? (
+          <View style={styles.avatar}>
+            <Text style={[styles.avatarText, { color: colors.brand }]}>{initials}</Text>
+          </View>
+        ) : null}
+        <Text style={styles.title} accessibilityRole="header">
+          {firstName
+            ? t('biometrics.welcomeBack', { name: firstName })
+            : t('biometrics.lockedTitle')}
         </Text>
-        <Text tone="muted" style={styles.text}>
-          {t('biometrics.lockedText', { method: label })}
+        <Text style={styles.text}>{t('biometrics.lockedText', { method: label })}</Text>
+        <View style={styles.scanner}>
+          <Pulse size={120} color={onDark.track} />
+          <View style={styles.scannerBox}>
+            <Icon color={onDark.text} size={60} strokeWidth={1.6} />
+          </View>
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+/**
+ * Предложение входа по биометрии (макет F5): синий экран на весь экран, живой значок с волнами,
+ * две стеклянные пилюли «зачем» и кнопки «Включить» / «Не сейчас». Показывается один раз.
+ */
+function OfferScreen({
+  label,
+  kind,
+  onEnable,
+  onLater,
+}: {
+  label: string;
+  kind: BiometricKind | undefined;
+  onEnable: () => void;
+  onLater: () => void;
+}) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const Icon = kind === 'fingerprint' ? Fingerprint : ScanFace;
+  return (
+    <Screen
+      padded={false}
+      edges={[]}
+      background={colors.brand}
+      footer={
+        <View style={styles.footer}>
+          <Button
+            variant="onBrand"
+            icon={Icon}
+            title={t('biometrics.enableMethod', { method: label })}
+            onPress={onEnable}
+          />
+          <Button variant="glass" title={t('biometrics.later')} onPress={onLater} />
+        </View>
+      }
+    >
+      <StatusBar style="light" />
+      <BrandBackdrop arcY={330} />
+      <View style={styles.center}>
+        <View style={styles.scanner}>
+          <Pulse size={120} color={onDark.track} />
+          <View style={styles.scannerBox}>
+            <Icon color={onDark.text} size={60} strokeWidth={1.6} />
+          </View>
+        </View>
+        <View style={styles.pills}>
+          <View style={styles.pill}>
+            <Zap color={onDark.text} size={15} strokeWidth={2.2} />
+            <Text style={styles.pillText}>{t('biometrics.offerFaster')}</Text>
+          </View>
+          <View style={styles.pill}>
+            <ShieldCheck color={onDark.text} size={15} strokeWidth={2.2} />
+            <Text style={styles.pillText}>{t('biometrics.offerSafe')}</Text>
+          </View>
+        </View>
+        <Text style={styles.title} accessibilityRole="header">
+          {t('biometrics.offerTitle', { method: label })}
         </Text>
+        <Text style={styles.text}>{t('biometrics.offerText')}</Text>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  text: { textAlign: 'center' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  pillText: { fontFamily: fonts.bold, fontSize: 13, color: onDark.text },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: 120,
+  },
+  avatar: {
+    marginTop: spacing.lg,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: onDark.text,
+    boxShadow: `0 0 0 6px ${onDark.track}`,
+  },
+  avatarText: { fontFamily: fonts.display, fontSize: 24 },
+  title: {
+    marginTop: spacing.xs,
+    textAlign: 'center',
+    fontFamily: fonts.display,
+    fontSize: 30,
+    lineHeight: 34,
+    letterSpacing: -0.6,
+    color: onDark.text,
+  },
+  text: {
+    textAlign: 'center',
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    color: onDark.textSecondary,
+  },
+  scanner: {
+    marginTop: spacing.xl,
+    width: 120,
+    height: 120,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scannerBox: {
+    width: 120,
+    height: 120,
+    borderRadius: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: onDark.track,
+  },
   footer: { paddingHorizontal: screenPadding, paddingBottom: spacing.xs, gap: spacing.xs },
-  flex: { flex: 1 },
 });

@@ -132,7 +132,7 @@ describe('оформление', () => {
     await renderRouter(routes, { initialUrl: '/checkout/7', wrapper });
 
     expect(screen.getByRole('header', { name: 'Отправитель' })).toBeTruthy();
-    expect(screen.getByText('Шаг 1 из 4')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Шаг 1 из 4' })).toBeTruthy();
     expect(screen.getByDisplayValue('Алматы')).toBeTruthy();
 
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Далее' })));

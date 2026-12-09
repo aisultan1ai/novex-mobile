@@ -1,6 +1,13 @@
-import { forwardRef, useState, type ComponentRef, type ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react-native';
 import {
-  Platform,
+  createContext,
+  forwardRef,
+  useContext,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
+import {
   StyleSheet,
   TextInput,
   View,
@@ -13,11 +20,14 @@ import { Text } from './Text';
 import { useColors } from './theme';
 import { fonts, radii, sizes, spacing } from './tokens';
 
+/** Фон, на котором лежат поля внутри (белый лист входа) — чтобы не передавать каждому полю. */
+export const FieldSurface = createContext<string | undefined>(undefined);
+
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
   /**
-   * outlined — рамка с подписью «в разрыве рамки» (основные поля);
-   * filled — серая плашка: подпись слева, значение справа (вес, места) (DESIGN-TZ 4).
+   * outlined — плашка с подписью над значением и синей рамкой при фокусе (основные поля, макеты F);
+   * filled — плашка: подпись слева, значение справа (вес, места) (DESIGN-TZ 4).
    */
   variant?: 'outlined' | 'filled';
   /** Текст ошибки уже на языке пользователя. */
@@ -25,7 +35,12 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   hint?: string;
   /** Иконка или кнопка справа внутри поля. */
   accessory?: ReactNode;
-  /** Цвет под подписью outlined-поля — фон, на котором лежит поле (по умолчанию фон экрана). */
+  /** Иконка в плитке слева (поля входа, трек-номер). */
+  icon?: LucideIcon;
+  /**
+   * Фон, на котором лежит поле. На белом листе (card) поле серое, на сером фоне экрана — белое
+   * с мягкой тенью.
+   */
   labelBackground?: string;
   containerStyle?: StyleProp<ViewStyle>;
 }
@@ -38,6 +53,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
       error,
       hint,
       accessory,
+      icon: Icon,
       labelBackground,
       containerStyle,
       onFocus,
@@ -47,6 +63,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
     ref,
   ) {
     const colors = useColors();
+    const surface = useContext(FieldSurface);
     const [focused, setFocused] = useState(false);
 
     const handlers = {
@@ -80,7 +97,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
           <View
             style={[
               styles.filled,
-              { backgroundColor: colors.subtle },
+              { backgroundColor: colors.card },
               (focused || error) && {
                 borderWidth: 1.5,
                 borderColor: error ? colors.danger : colors.accent,
@@ -106,38 +123,65 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
       );
     }
 
-    const idle = Platform.OS === 'android' ? colors.lineStrong : colors.line;
-    const borderColor = error ? colors.danger : focused ? colors.accent : idle;
+    const onCard = (labelBackground ?? surface) === colors.card;
+    const borderColor = error ? colors.danger : focused ? colors.accent : 'transparent';
+    const fill = focused ? colors.card : onCard ? colors.background : colors.card;
 
     return (
       <View style={[styles.root, containerStyle]}>
-        <View style={[styles.outlined, { borderColor, borderWidth: focused || error ? 1.5 : 1 }]}>
-          <TextInput
-            ref={ref}
-            accessibilityLabel={label}
-            accessibilityHint={error ?? hint}
-            placeholderTextColor={colors.textSubtle}
-            selectionColor={colors.accent}
-            style={[styles.outlinedInput, { color: colors.text }]}
-            {...handlers}
-            {...input}
-          />
-          {accessory}
-          <View
-            pointerEvents="none"
-            style={[styles.notch, { backgroundColor: labelBackground ?? colors.background }]}
-          >
+        <View
+          style={[
+            styles.outlined,
+            {
+              borderColor,
+              backgroundColor: fill,
+              boxShadow: focused
+                ? `0 6px 18px ${colors.accentGlow}`
+                : onCard
+                  ? undefined
+                  : '0 1px 2px rgba(20,24,40,0.04), 0 8px 24px rgba(20,24,40,0.06)',
+            },
+          ]}
+        >
+          {Icon ? (
+            <View
+              style={[
+                styles.iconTile,
+                {
+                  backgroundColor: focused
+                    ? colors.accent
+                    : onCard
+                      ? colors.card
+                      : colors.selectedFill,
+                },
+              ]}
+            >
+              <Icon color={focused ? '#FFFFFF' : colors.accent} size={18} strokeWidth={2.1} />
+            </View>
+          ) : null}
+          <View style={styles.column}>
             <Text
               variant="caption"
               numberOfLines={1}
               style={{
-                color: focused ? colors.text : colors.textMuted,
-                fontFamily: focused ? fonts.semibold : fonts.regular,
+                color: error ? colors.danger : focused ? colors.accent : colors.textMuted,
+                fontFamily: fonts.bold,
               }}
             >
               {label}
             </Text>
+            <TextInput
+              ref={ref}
+              accessibilityLabel={label}
+              accessibilityHint={error ?? hint}
+              placeholderTextColor={colors.textSubtle}
+              selectionColor={colors.accent}
+              style={[styles.outlinedInput, { color: colors.text }]}
+              {...handlers}
+              {...input}
+            />
           </View>
+          {accessory}
         </View>
         {message}
       </View>
@@ -148,29 +192,30 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
 const styles = StyleSheet.create({
   root: { flex: 1 },
   outlined: {
-    minHeight: sizes.inputHeight,
-    borderRadius: radii.input,
+    minHeight: 60,
+    borderRadius: 18,
+    borderWidth: 2,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: spacing.md,
+    gap: spacing.sm,
+    paddingLeft: 12,
     paddingRight: spacing.xxs,
-    marginTop: spacing.xs,
   },
+  iconTile: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  column: { flex: 1, paddingVertical: 8 },
   outlinedInput: {
-    flex: 1,
-    minHeight: sizes.hitTarget,
-    fontFamily: fonts.medium,
+    minHeight: 26,
+    fontFamily: fonts.semibold,
     fontSize: 16,
-    paddingVertical: spacing.sm,
+    paddingVertical: 0,
     paddingRight: spacing.sm,
-  },
-  /** Подпись «в разрыве рамки»: плашка цвета фона поверх верхней границы. */
-  notch: {
-    position: 'absolute',
-    left: spacing.sm,
-    top: -9,
-    paddingHorizontal: spacing.xxs,
-    maxWidth: '85%',
+    marginTop: 1,
   },
   filled: {
     minHeight: 52,

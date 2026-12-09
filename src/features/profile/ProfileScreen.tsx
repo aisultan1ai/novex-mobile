@@ -1,7 +1,9 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import {
   Bell,
   BookUser,
+  ChevronRight,
   Fingerprint,
   FileText,
   Globe,
@@ -16,10 +18,11 @@ import {
   ScanFace,
   Trash2,
   UserRound,
-} from 'lucide-react-native';
+} from '@/ui/icons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { logout, updateLocale } from '@/api/endpoints/auth';
 import { config } from '@/config';
@@ -28,19 +31,21 @@ import { authenticate, useBiometricSupport } from '@/features/biometrics/biometr
 import { useBiometricLabel } from '@/features/biometrics/BiometricGate';
 import { useOrders } from '@/features/orders/useOrders';
 import { formatMoney } from '@/lib/format';
+import { describeStatus } from '@/lib/orderStatus';
 import { useSessionStore } from '@/store/session';
 import { useSettingsStore } from '@/store/settings';
 import {
+  BrandTabHeader,
   Button,
-  LargeTitle,
+  GlassIconButton,
   ListGroup,
   ListRow,
   Screen,
   Sheet,
-  StatTile,
   Switch,
   Text,
   fonts,
+  onDark,
   spacing,
   useCollapsingTitle,
   useColors,
@@ -54,8 +59,8 @@ const LANGUAGE_NAMES: Record<Locale, string> = { ru: 'Русский', kk: 'Қа
 
 /**
  * Профиль (DESIGN-TZ 6.12).
- *   largeTitle · аватар 56 + имя + «компания · email»
- *   договорным клиентам — плитки «К оплате по акту» и «Отправлений в месяце»
+ *   синяя шапка: «Профиль» + колокольчик, аватар 64 + имя + «компания · email»,
+ *   две стеклянные плитки: «К оплате по акту» (договор) или «Сейчас в пути», и «Отправлений в месяце»
  *   ListGroup: Личные данные · Адресная книга · Договор и акты
  *   ListGroup: Тёмная тема · Как в системе · Язык · Выйти (лист подтверждения)
  * Гостю — приглашение войти и настройки.
@@ -79,7 +84,9 @@ export function ProfileScreen() {
       setBiometricLock(on);
     }
   };
-  const header = useCollapsingTitle(t('tabs.profile'));
+  const safe = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const header = useCollapsingTitle(t('tabs.profile'), 90, safe.top);
   const [sheet, setSheet] = useState<'logout' | 'language' | null>(null);
 
   const profile = useProfile().data;
@@ -91,6 +98,10 @@ export function ProfileScreen() {
     const month = new Date().toISOString().slice(0, 7);
     return (orders ?? []).filter((o) => o.created_at.startsWith(month)).length;
   }, [orders]);
+  const inTransit = useMemo(
+    () => (orders ?? []).filter((o) => describeStatus(o.status).group === 'inTransit').length,
+    [orders],
+  );
 
   const locale: Locale = i18n.language === 'kk' ? 'kk' : 'ru';
   const chooseLanguage = (next: Locale) => {
@@ -101,53 +112,69 @@ export function ProfileScreen() {
   };
 
   return (
-    <Screen withTabBar overlay={header.overlay}>
+    <Screen withTabBar edges={[]} overlay={header.overlay}>
+      {focused ? <StatusBar style={header.collapsed ? 'auto' : 'light'} /> : null}
       <ProfileScroll onScroll={header.onScroll}>
-        <LargeTitle title={t('tabs.profile')} />
-
-        {signedIn && profile ? (
-          <View style={styles.person}>
-            <View style={[styles.avatar, { backgroundColor: colors.strong }]}>
-              <Text style={[styles.avatarText, { color: colors.onStrong }]}>
-                {initials(profile.full_name, profile.email)}
-              </Text>
+        <BrandTabHeader
+          title={t('tabs.profile')}
+          arcY={signedIn ? 260 : 200}
+          right={
+            signedIn ? (
+              <GlassIconButton
+                icon={Bell}
+                iconSize={21}
+                strokeWidth={2}
+                accessibilityLabel={t('tabs.notifications')}
+                onPress={() => router.push('/notifications')}
+              />
+            ) : undefined
+          }
+        >
+          {signedIn && profile ? (
+            <Pressable
+              onPress={() => router.push('/profile/personal')}
+              accessibilityRole="button"
+              accessibilityLabel={`${profile.full_name || profile.email}, ${t('profile.personal')}`}
+              style={styles.person}
+            >
+              <View style={styles.avatar}>
+                <Text style={[styles.avatarText, { color: colors.brand }]}>
+                  {initials(profile.full_name, profile.email)}
+                </Text>
+              </View>
+              <View style={styles.personText}>
+                <Text style={styles.name} numberOfLines={2}>
+                  {profile.full_name || profile.email}
+                </Text>
+                <Text numberOfLines={1} style={styles.company}>
+                  {[profile.company_name, profile.email].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
+              <ChevronRight color={onDark.textSecondary} size={20} strokeWidth={2.4} />
+            </Pressable>
+          ) : !signedIn ? (
+            <View style={styles.guest}>
+              <Text style={styles.guestTitle}>{t('profile.guestTitle')}</Text>
+              <Text style={styles.guestText}>{t('profile.guestText')}</Text>
+              <Button
+                variant="onBrand"
+                title={t('auth.signIn')}
+                onPress={() => router.push('/sign-in')}
+              />
             </View>
-            <View style={styles.personText}>
-              <Text style={styles.name} numberOfLines={2}>
-                {profile.full_name || profile.email}
-              </Text>
-              <Text variant="label" tone="muted" numberOfLines={1} style={styles.company}>
-                {[profile.company_name, profile.email].filter(Boolean).join(' · ')}
-              </Text>
-            </View>
-          </View>
-        ) : !signedIn ? (
-          <View style={[styles.guest, { backgroundColor: colors.subtle }]}>
-            <Text variant="section">{t('profile.guestTitle')}</Text>
-            <Text variant="label" tone="muted" style={styles.guestText}>
-              {t('profile.guestText')}
-            </Text>
-            <Button title={t('auth.signIn')} onPress={() => router.push('/sign-in')} />
-          </View>
-        ) : null}
+          ) : null}
 
-        {signedIn && isCompany && contract ? (
-          <View style={styles.tiles}>
-            <StatTile
-              size="large"
-              align="left"
-              tone="strong"
-              label={t('profile.debt')}
-              value={formatMoney(contract.debt)}
-            />
-            <StatTile
-              size="large"
-              align="left"
-              label={t('profile.sentThisMonth')}
-              value={String(sentThisMonth)}
-            />
-          </View>
-        ) : null}
+          {signedIn && profile ? (
+            <View style={styles.tiles}>
+              {isCompany && contract ? (
+                <GlassTile label={t('profile.debt')} value={formatMoney(contract.debt)} />
+              ) : (
+                <GlassTile label={t('profile.inTransitNow')} value={String(inTransit)} />
+              )}
+              <GlassTile label={t('profile.sentThisMonth')} value={String(sentThisMonth)} />
+            </View>
+          ) : null}
+        </BrandTabHeader>
 
         {signedIn && profile ? (
           <ListGroup>
@@ -315,6 +342,20 @@ export function ProfileScreen() {
   );
 }
 
+/** Счётчик на стекле в синей шапке. */
+function GlassTile({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value}`}>
+      <Text style={styles.tileLabel} numberOfLines={2}>
+        {label}
+      </Text>
+      <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
 function ProfileScroll({
   children,
   onScroll,
@@ -337,26 +378,52 @@ function ProfileScroll({
 
 const styles = StyleSheet.create({
   content: { gap: spacing.sm },
-  person: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    marginTop: spacing.xxs,
-    marginBottom: spacing.xs,
-  },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: spacing.xxs },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: onDark.text,
+    boxShadow: '0 8px 20px rgba(16,30,90,0.3)',
   },
-  avatarText: { fontFamily: fonts.semibold, fontSize: 18 },
+  avatarText: { fontFamily: fonts.display, fontSize: 22 },
   personText: { flex: 1 },
-  name: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 23, letterSpacing: -0.36 },
-  company: { fontSize: 14 },
-  guest: { borderRadius: 18, padding: spacing.md, gap: spacing.sm },
-  guestText: { fontSize: 14, lineHeight: 20 },
-  tiles: { flexDirection: 'row', gap: 10, marginTop: spacing.xs },
+  name: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 27,
+    letterSpacing: -0.4,
+    color: onDark.text,
+  },
+  company: { fontFamily: fonts.medium, fontSize: 14, color: onDark.textSecondary },
+  guest: { gap: spacing.sm, paddingHorizontal: spacing.xxs },
+  guestTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 27, color: onDark.text },
+  guestText: {
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    lineHeight: 21,
+    color: onDark.textSecondary,
+  },
+  tiles: { flexDirection: 'row', gap: spacing.xs },
+  tile: {
+    flex: 1,
+    borderRadius: 22,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: 2,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  tileLabel: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, color: onDark.textSecondary },
+  tileValue: {
+    fontFamily: fonts.display,
+    fontSize: 26,
+    lineHeight: 32,
+    color: onDark.text,
+    fontVariant: ['tabular-nums'],
+  },
   flex: { flex: 1 },
 });

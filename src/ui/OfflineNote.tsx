@@ -1,4 +1,4 @@
-import { WifiOff } from 'lucide-react-native';
+import { WifiOff } from '@/ui/icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';

@@ -1,4 +1,4 @@
-import { Home, Truck } from 'lucide-react-native';
+import { Home, Truck } from '@/ui/icons';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {

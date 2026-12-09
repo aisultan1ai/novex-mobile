@@ -1,4 +1,4 @@
-import { ChevronsRight, Check } from 'lucide-react-native';
+import { ChevronsRight, Check } from '@/ui/icons';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -133,7 +133,7 @@ function SwipeTrack({ label, onConfirm, disabled = false, loading = false }: Swi
       ]}
     >
       {/* Заливка — navy, не cyan: cyan большими площадями не используем (ТЗ 6.1). */}
-      <Animated.View style={[styles.fill, { backgroundColor: colors.strong }, fillStyle]} />
+      <Animated.View style={[styles.fill, { backgroundColor: colors.accent }, fillStyle]} />
       <Animated.View style={[styles.labelWrap, labelStyle]} pointerEvents="none">
         <Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {label}
@@ -142,11 +142,11 @@ function SwipeTrack({ label, onConfirm, disabled = false, loading = false }: Swi
       <GestureDetector gesture={pan}>
         <Animated.View style={[styles.knob, { backgroundColor: colors.card }, knobStyle]}>
           {loading ? (
-            <ActivityIndicator color={colors.strong} />
+            <ActivityIndicator color={colors.accent} />
           ) : confirmed ? (
-            <Check color={colors.strong} size={24} strokeWidth={2} />
+            <Check color={colors.accent} size={24} strokeWidth={2} />
           ) : (
-            <ChevronsRight color={colors.strong} size={24} strokeWidth={2} />
+            <ChevronsRight color={colors.accent} size={24} strokeWidth={2} />
           )}
         </Animated.View>
       </GestureDetector>

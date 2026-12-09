@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Redirect, useRouter } from 'expo-router';
-import { Mail, MessageCircle, Phone, Globe } from 'lucide-react-native';
+import { Mail, MessageCircle, Phone, Globe } from '@/ui/icons';
 import { useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ import {
   RequestError,
   Skeleton,
   SkeletonGroup,
-  StatTile,
+  BrandAmount,
   StateView,
   SwipeToConfirm,
   Text,
@@ -313,7 +313,15 @@ export function ContractScreen() {
   if (!signedIn) return <Redirect href="/sign-in" />;
 
   return (
-    <SubScreen title={t('profile.contract')}>
+    <SubScreen
+      title={t('profile.contract')}
+      subtitle={contract?.number ? `${t('profile.contractNumber')} ${contract.number}` : undefined}
+      hero={
+        contract?.number ? (
+          <BrandAmount label={t('profile.debt')} value={formatMoney(contract.debt)} />
+        ) : undefined
+      }
+    >
       {contractQuery.isPending ? (
         <SkeletonGroup label={t('common.loading')}>
           <Skeleton height={88} radius={radii.tile} />
@@ -332,15 +340,6 @@ export function ContractScreen() {
         />
       ) : (
         <>
-          <View style={styles.tiles}>
-            <StatTile label={t('profile.contractNumber')} value={contract.number} size="large" />
-            <StatTile
-              label={t('profile.debt')}
-              value={formatMoney(contract.debt)}
-              tone="strong"
-              size="large"
-            />
-          </View>
           <ListGroup>
             <ListRow
               title={t('profile.contractStatus')}
@@ -373,8 +372,7 @@ export function SupportScreen() {
   const none = !supportPhone && !supportEmail && !supportWhatsapp && !webUrl;
 
   return (
-    <SubScreen title={t('profile.support')}>
-      <Text tone="muted">{t('profile.supportText')}</Text>
+    <SubScreen title={t('profile.support')} subtitle={t('profile.supportText')}>
       {none ? (
         <StateView kind="empty" title={t('profile.supportSoon')} />
       ) : (
@@ -518,6 +516,5 @@ export function DeleteAccountScreen() {
 
 const styles = StyleSheet.create({
   footer: { paddingHorizontal: screenPadding, paddingBottom: spacing.xs },
-  tiles: { flexDirection: 'row', gap: 10 },
   warning: { padding: spacing.md, borderRadius: radii.card },
 });

@@ -9,6 +9,30 @@ module.exports = defineConfig([
     ignores: ['dist/*', '.expo/*', 'src/api/schema.d.ts'],
   },
   {
+    // Вес сборки: корень этих пакетов тянет всё содержимое (все иконки, все начертания).
+    files: ['app/**/*.{ts,tsx}', 'src/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'lucide-react-native',
+              allowTypeImports: true,
+              message: "Иконки — из '@/ui/icons' (добавьте туда новую строку).",
+            },
+          ],
+          patterns: [
+            {
+              regex: '^@expo-google-fonts/[^/]+$',
+              message: "Шрифт — по начертанию: '@expo-google-fonts/inter/400Regular'.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Правила ТЗ, раздел 4: экраны не ходят в fetch напрямую и не используют хекс-коды цветов.
     files: ['app/**/*.{ts,tsx}', 'src/features/**/*.{ts,tsx}'],
     rules: {

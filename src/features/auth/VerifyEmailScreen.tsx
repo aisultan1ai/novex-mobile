@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { CircleCheck, Link2Off, MailCheck } from 'lucide-react-native';
+import { CircleCheck, Link2Off, MailCheck } from '@/ui/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -10,9 +10,17 @@ import { ApiError } from '@/api/errors';
 import { profileKeys, useProfile } from '@/features/profile/useProfile';
 import { haptics } from '@/lib/haptics';
 import { useSessionStore } from '@/store/session';
-import { Button, RequestError, Screen, Text, screenPadding, spacing, useColors } from '@/ui';
+import { Button, RequestError, Text, screenPadding, spacing, useColors } from '@/ui';
 
-import { AuthHeading, AuthScroll, AuthTopBar, useBackToSignIn, useCloseAuth } from './AuthChrome';
+import {
+  AuthBadge,
+  AuthHeading,
+  AuthScreen,
+  AuthScroll,
+  AuthTopBar,
+  useBackToSignIn,
+  useCloseAuth,
+} from './AuthChrome';
 
 /**
  * Подтверждение email.
@@ -48,12 +56,12 @@ function VerifyByLink({ token }: { token: string }) {
 
   if (verification.isPending) {
     return (
-      <Screen>
+      <AuthScreen>
         <AuthTopBar />
         <View style={styles.center} accessibilityLabel={t('verify.checking')}>
           <ActivityIndicator color={colors.icon} />
         </View>
-      </Screen>
+      </AuthScreen>
     );
   }
 
@@ -64,7 +72,7 @@ function VerifyByLink({ token }: { token: string }) {
   const retryable = error instanceof ApiError ? error.isRetryable : true;
 
   return (
-    <Screen
+    <AuthScreen
       footer={
         <View style={styles.footer}>
           {retryable ? (
@@ -78,26 +86,22 @@ function VerifyByLink({ token }: { token: string }) {
       }
     >
       <AuthTopBar />
+      {retryable ? null : (
+        <AuthHeading
+          title={t('verify.invalidTitle')}
+          text={signedIn ? t('verify.invalidText') : t('verify.invalidTextGuest')}
+        />
+      )}
       <AuthScroll>
-        <View style={styles.icon}>
-          <Link2Off color={colors.danger} size={48} strokeWidth={1.5} />
-        </View>
-        {retryable ? (
-          <RequestError error={error} />
-        ) : (
-          <AuthHeading
-            title={t('verify.invalidTitle')}
-            text={signedIn ? t('verify.invalidText') : t('verify.invalidTextGuest')}
-          />
-        )}
+        <AuthBadge icon={Link2Off} tone="danger" />
+        {retryable ? <RequestError error={error} /> : null}
       </AuthScroll>
-    </Screen>
+    </AuthScreen>
   );
 }
 
 function CheckInbox() {
   const { t } = useTranslation();
-  const colors = useColors();
   const close = useCloseAuth();
   const { email: emailParam } = useLocalSearchParams<{ email?: string }>();
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
@@ -118,7 +122,7 @@ function CheckInbox() {
   };
 
   return (
-    <Screen
+    <AuthScreen
       footer={
         <View style={styles.footer}>
           {signedIn ? (
@@ -133,14 +137,12 @@ function CheckInbox() {
       }
     >
       <AuthTopBar />
+      <AuthHeading
+        title={t('verify.title')}
+        text={email ? t('verify.text', { email }) : t('verify.textNoEmail')}
+      />
       <AuthScroll>
-        <View style={styles.icon}>
-          <MailCheck color={colors.strong} size={48} strokeWidth={1.5} />
-        </View>
-        <AuthHeading
-          title={t('verify.title')}
-          text={email ? t('verify.text', { email }) : t('verify.textNoEmail')}
-        />
+        <AuthBadge icon={MailCheck} />
         {notYet ? (
           <Text tone="muted" accessibilityLiveRegion="polite">
             {t('verify.notYet')}
@@ -148,16 +150,15 @@ function CheckInbox() {
         ) : null}
         {signedIn ? <ResendButton variant="secondary" /> : null}
       </AuthScroll>
-    </Screen>
+    </AuthScreen>
   );
 }
 
 function Verified() {
   const { t } = useTranslation();
-  const colors = useColors();
   const close = useCloseAuth();
   return (
-    <Screen
+    <AuthScreen
       footer={
         <View style={styles.footer}>
           <Button title={t('verify.done')} onPress={close} />
@@ -165,13 +166,11 @@ function Verified() {
       }
     >
       <AuthTopBar />
+      <AuthHeading title={t('verify.doneTitle')} text={t('verify.doneText')} />
       <AuthScroll>
-        <View style={styles.icon}>
-          <CircleCheck color={colors.status.success} size={48} strokeWidth={1.5} />
-        </View>
-        <AuthHeading title={t('verify.doneTitle')} text={t('verify.doneText')} />
+        <AuthBadge icon={CircleCheck} tone="success" />
       </AuthScroll>
-    </Screen>
+    </AuthScreen>
   );
 }
 
@@ -211,7 +210,6 @@ function ResendButton({ variant = 'primary' }: { variant?: 'primary' | 'secondar
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  icon: { marginTop: spacing.xl },
   resend: { gap: spacing.sm },
   footer: {
     gap: spacing.xs,

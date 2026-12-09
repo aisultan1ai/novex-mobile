@@ -38,9 +38,10 @@ export function Chip({
 }: ChipProps) {
   const colors = useColors();
 
-  const bg = selected ? colors.strong : variant === 'outline' ? colors.card : colors.subtle;
-  const fg = selected ? colors.onStrong : colors.text;
-  const border = selected ? colors.strong : variant === 'outline' ? colors.line : 'transparent';
+  // Выбранное — светло-синяя подложка с синей рамкой (макеты F).
+  const bg = selected ? colors.selectedFill : variant === 'outline' ? colors.card : colors.subtle;
+  const fg = selected ? colors.onSelected : colors.text;
+  const border = selected ? colors.accent : variant === 'outline' ? colors.line : 'transparent';
   const chipHeight = height;
   const ShownIcon = Icon;
 

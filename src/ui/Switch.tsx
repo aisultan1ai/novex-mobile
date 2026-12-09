@@ -13,12 +13,12 @@ export function Switch({ accessibilityLabel, ...rest }: SwitchProps) {
     <RNSwitch
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
-      trackColor={{ true: colors.strong, false: colors.lineStrong }}
+      trackColor={{ true: colors.accent, false: colors.lineStrong }}
       ios_backgroundColor={colors.lineStrong}
       // Android по умолчанию красит ползунок системным бирюзовым, а выключенный почти сливается
       // с дорожкой. Свои цвета: включён — на фоне navy/cyan, выключен — заметный серый.
       thumbColor={
-        Platform.OS === 'android' ? (rest.value ? colors.onStrong : colors.textMuted) : undefined
+        Platform.OS === 'android' ? (rest.value ? colors.onPrimary : colors.textMuted) : undefined
       }
       {...rest}
     />

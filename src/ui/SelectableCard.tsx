@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react-native';
+import { Check } from '@/ui/icons';
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
@@ -28,7 +28,7 @@ export interface SelectableCardProps {
 }
 
 /**
- * Карточка выбора (тарифы, размеры, способы оплаты): обычная — рамка line 1 pt; выбранная — рамка cyan
+ * Карточка выбора (тарифы, размеры, способы оплаты): обычная — рамка line 1 pt; выбранная — рамка strong (чёрная)
  * 1.5 pt и круг-галочка в правом верхнем углу, появляется scale 0.6→1 за 200 мс (DESIGN-TZ 4, 7).
  */
 export function SelectableCard({

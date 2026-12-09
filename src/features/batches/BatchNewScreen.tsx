@@ -1,12 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Redirect, useRouter } from 'expo-router';
-import { Package, Plus, Trash2 } from 'lucide-react-native';
+import { Package, Plus, Trash2 } from '@/ui/icons';
 import { useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { CheckRow, FlowHeader } from '@/features/checkout/components';
+import { CheckRow } from '@/features/checkout/components';
 import { PartyStep } from '@/features/checkout/PartyStep';
 import { emptyParty, partySchema, type PartyFormValues } from '@/features/checkout/checkoutForm';
 import { useAddressBook, useProfile } from '@/features/profile/useProfile';
@@ -18,12 +18,14 @@ import { fieldError, onInvalidForm } from '@/lib/forms';
 import { haptics } from '@/lib/haptics';
 import { useSessionStore } from '@/store/session';
 import {
+  BrandFormScreen,
+  BrandPill,
+  BrandSteps,
   Button,
   Chip,
   ListGroup,
   ListRow,
   RequestError,
-  Screen,
   StateView,
   Text,
   TextField,
@@ -31,7 +33,6 @@ import {
   screenPadding,
   spacing,
   useColors,
-  useScreenInsets,
 } from '@/ui';
 
 import {
@@ -265,7 +266,13 @@ export function BatchNewScreen() {
   }
 
   return (
-    <StepLayout title={title} step={stepLabel} onBack={back} footer={footer}>
+    <StepLayout
+      title={stepLabel}
+      subtitle={title}
+      current={step === 'sender' ? 1 : step === 'rows' ? 2 : 3}
+      onBack={back}
+      footer={footer}
+    >
       {body}
     </StepLayout>
   );
@@ -273,30 +280,33 @@ export function BatchNewScreen() {
 
 function StepLayout({
   title,
-  step,
+  subtitle,
+  current,
   onBack,
   footer,
   children,
 }: {
   title: string;
-  step?: string;
+  subtitle?: string;
+  current: number;
   onBack: () => void;
   footer: ReactNode;
   children: ReactNode;
 }) {
-  const insets = useScreenInsets();
+  const { t } = useTranslation();
+  const labels = [t('batches.stepSender'), t('batches.stepRows'), t('batches.stepReview')];
   return (
-    <Screen footer={<View style={styles.footer}>{footer}</View>}>
-      <FlowHeader title={title} step={step} onBack={onBack} />
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        showsVerticalScrollIndicator={false}
-      >
-        {children}
-      </ScrollView>
-    </Screen>
+    <BrandFormScreen
+      title={title}
+      subtitle={subtitle}
+      onBack={onBack}
+      close={current === 1}
+      right={<BrandPill>{t('checkout.stepShort', { n: current, total: labels.length })}</BrandPill>}
+      hero={<BrandSteps labels={labels} current={current} />}
+      footer={<View style={styles.footer}>{footer}</View>}
+    >
+      {children}
+    </BrandFormScreen>
   );
 }
 
@@ -397,6 +407,8 @@ function RowEditor({
   return (
     <StepLayout
       title={row ? t('batches.editRow') : t('batches.addRow')}
+      subtitle={t('batches.newTitle')}
+      current={2}
       onBack={onBack}
       footer={<Button title={t('profile.save')} onPress={() => void save()} />}
     >

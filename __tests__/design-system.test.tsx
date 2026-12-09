@@ -32,8 +32,8 @@ describe('каталог дизайн-системы', () => {
   it('открывается в development и показывает токены цветов', async () => {
     await renderRouter(routes, { initialUrl: '/design-system', wrapper });
     expect(screen.getByRole('header', { name: 'Дизайн-система' })).toBeTruthy();
-    expect(screen.getByLabelText('strong #0B2545')).toBeTruthy();
-    expect(screen.getByLabelText('primary #22C9E0')).toBeTruthy();
+    expect(screen.getByLabelText('strong #0B0B14')).toBeTruthy();
+    expect(screen.getByLabelText('brand #2F54C8')).toBeTruthy();
   });
 
   it.each([
@@ -52,6 +52,6 @@ describe('каталог дизайн-системы', () => {
     await renderRouter(routes, { initialUrl: '/design-system', wrapper });
     await act(async () => fireEvent.press(screen.getByRole('switch', { name: 'Тёмная тема' })));
     expect(useSettingsStore.getState().theme).toBe('dark');
-    expect(screen.getByLabelText('strong #F1F5F9')).toBeTruthy();
+    expect(screen.getByLabelText('strong #F2F3F5')).toBeTruthy();
   });
 });

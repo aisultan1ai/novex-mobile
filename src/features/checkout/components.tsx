@@ -1,45 +1,9 @@
-import { ArrowLeft, Check } from 'lucide-react-native';
+import { Check } from '@/ui/icons';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Switch, Text, fonts, radii, sizes, spacing, useColors } from '@/ui';
-
-/** Шапка шагов оформления и оплаты: «назад», заголовок, «Шаг 2 из 4 · Получатель». */
-export function FlowHeader({
-  title,
-  step,
-  onBack,
-}: {
-  title: string;
-  step?: string;
-  onBack: () => void;
-}) {
-  const { t } = useTranslation();
-  const colors = useColors();
-  return (
-    <View style={styles.header}>
-      <Pressable
-        onPress={onBack}
-        accessibilityRole="button"
-        accessibilityLabel={t('common.back')}
-        style={styles.back}
-      >
-        <ArrowLeft color={colors.text} size={24} strokeWidth={1.75} />
-      </Pressable>
-      <View style={styles.headerText}>
-        <Text variant="title" accessibilityRole="header" numberOfLines={2}>
-          {title}
-        </Text>
-        {step ? (
-          <Text variant="label" tone="muted" numberOfLines={1}>
-            {step}
-          </Text>
-        ) : null}
-      </View>
-    </View>
-  );
-}
 
 /** Строка услуги: название, подсказка, переключатель справа (вся строка нажимается). */
 export function ToggleRow({
@@ -108,12 +72,12 @@ export function CheckRow({
           style={[
             styles.box,
             {
-              borderColor: error ? colors.danger : checked ? colors.strong : colors.lineStrong,
-              backgroundColor: checked ? colors.strong : 'transparent',
+              borderColor: error ? colors.danger : checked ? colors.accent : colors.lineStrong,
+              backgroundColor: checked ? colors.accent : 'transparent',
             },
           ]}
         >
-          {checked ? <Check color={colors.onStrong} size={16} strokeWidth={3} /> : null}
+          {checked ? <Check color={colors.onPrimary} size={16} strokeWidth={3} /> : null}
         </View>
         <Text variant="label" style={styles.checkText}>
           {label}
@@ -165,21 +129,6 @@ export function SummaryBlock({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.xs,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-  },
-  back: {
-    width: sizes.hitTarget,
-    height: sizes.hitTarget,
-    marginLeft: -spacing.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerText: { flex: 1, paddingTop: 8, gap: 2 },
   toggle: {
     minHeight: 64,
     flexDirection: 'row',

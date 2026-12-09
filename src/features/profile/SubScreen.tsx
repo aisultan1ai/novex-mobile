@@ -1,38 +1,36 @@
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
 
-import { FlowHeader } from '@/features/checkout/components';
-import { Screen, spacing, useScreenInsets } from '@/ui';
+import { BrandFormScreen } from '@/ui';
 
-/** Экран раздела профиля: «назад» с заголовком, прокрутка, главная кнопка внизу. */
+/** Экран раздела профиля: синяя шапка с «назад» и заголовком, содержимое на белом листе. */
 export function SubScreen({
   title,
+  subtitle,
+  right,
+  hero,
   children,
   footer,
 }: {
   title: string;
+  subtitle?: ReactNode;
+  right?: ReactNode;
+  hero?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
 }) {
   const router = useRouter();
-  const insets = useScreenInsets();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
   return (
-    <Screen footer={footer}>
-      <FlowHeader title={title} onBack={back} />
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        showsVerticalScrollIndicator={false}
-      >
-        {children}
-      </ScrollView>
-    </Screen>
+    <BrandFormScreen
+      title={title}
+      subtitle={subtitle}
+      right={right}
+      hero={hero}
+      onBack={back}
+      footer={footer}
+    >
+      {children}
+    </BrandFormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: { gap: spacing.md },
-});

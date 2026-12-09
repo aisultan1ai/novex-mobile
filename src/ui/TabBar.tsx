@@ -1,5 +1,6 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import type { LucideIcon } from 'lucide-react-native';
+import { Search } from '@/ui/icons';
 import { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -15,7 +16,7 @@ import { haptics } from '@/lib/haptics';
 import { GlassSurface } from './glass/GlassSurface';
 import { TAB_BAR_FLOAT_GAP } from './tabBarInset';
 import { Text } from './Text';
-import { useColors, useIsDark } from './theme';
+import { useColors } from './theme';
 import { fonts, motion, shadows, sizes } from './tokens';
 
 export interface TabBarItem {
@@ -30,16 +31,20 @@ export interface TabBarItem {
 
 export interface TabBarProps extends BottomTabBarProps {
   items: Record<string, TabBarItem>;
+  /** Круглая стеклянная кнопка поиска справа от капсулы (как вкладка «Поиск» в iOS 26). */
+  search?: { label: string; onPress: () => void };
 }
 
 const ANDROID = Platform.OS === 'android';
+/** Высота строки вкладок iOS и диаметр кнопки поиска. */
+const BAR = sizes.navBar;
 
 /**
- * Таб-бар (DESIGN.md): четыре вкладки с подписями, активная — пилюля-индикатор под иконкой.
- * Один компонент на обе платформы; iOS — плавающая стеклянная панель, Android — на всю ширину (M3).
- * Лежит поверх экранов (position: absolute): экраны дают снизу отступ useTabBarInset().
+ * Таб-бар (направление E). iOS — плавающая стеклянная капсула, у активной вкладки — мягкая
+ * подложка во всю высоту; справа отдельная круглая кнопка поиска. Android — панель на всю ширину
+ * с пилюлей-индикатором под иконкой (M3). Лежит поверх экранов: экраны дают отступ useTabBarInset().
  */
-export function TabBar({ state, emitter, navigateToTab, insets, items }: TabBarProps) {
+export function TabBar({ state, emitter, navigateToTab, insets, items, search }: TabBarProps) {
   const tabs = state.routes.map((route, index) => {
     const item = items[route.name];
     if (!item) return null;
@@ -80,13 +85,35 @@ export function TabBar({ state, emitter, navigateToTab, insets, items }: TabBarP
       pointerEvents="box-none"
       style={[styles.iosWrap, { bottom: insets.bottom + TAB_BAR_FLOAT_GAP }]}
     >
-      <View style={styles.iosShadow}>
+      <View style={[styles.iosShadow, styles.flex]}>
         <GlassSurface style={styles.iosBar}>
-          <View style={[styles.row, { height: sizes.navBar }]} accessibilityRole="tablist">
+          <View style={[styles.row, styles.iosRow]} accessibilityRole="tablist">
             {tabs}
           </View>
         </GlassSurface>
       </View>
+      {search ? <SearchButton {...search} /> : null}
+    </View>
+  );
+}
+
+function SearchButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <View style={styles.iosShadow}>
+      <GlassSurface interactive style={styles.search}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onPress={() => {
+            haptics.select();
+            onPress();
+          }}
+          style={({ pressed }) => [styles.searchHit, pressed && styles.pressed]}
+        >
+          <Search color={colors.text} size={24} strokeWidth={2.2} />
+        </Pressable>
+      </GlassSurface>
     </View>
   );
 }
@@ -103,7 +130,6 @@ function TabButton({
   onLongPress: () => void;
 }) {
   const colors = useColors();
-  const isDark = useIsDark();
   const reduceMotion = useReducedMotion();
   const Icon = item.icon;
   const on = useSharedValue(focused ? 1 : 0);
@@ -117,16 +143,31 @@ function TabButton({
     );
   }, [focused, reduceMotion, on]);
 
-  // Пилюля «вырастает» из центра — тот же жест, что у M3 navigation bar.
-  const pill = useAnimatedStyle(() => ({
+  // Подложка «вырастает» из центра — на iOS во всю кнопку, на Android пилюлей под иконкой (M3).
+  const fill = useAnimatedStyle(() => ({
     opacity: on.get(),
-    transform: [{ scaleX: 0.6 + 0.4 * on.get() }],
+    transform: [{ scaleX: 0.7 + 0.3 * on.get() }],
   }));
 
-  // Светлая тема: navy-пилюля и белая иконка; тёмная — cyan-тинт и светлая иконка.
-  const pillColor = isDark ? colors.accentTintStrong : colors.strong;
-  const iconColor = focused ? (isDark ? colors.text : colors.onStrong) : colors.iconInactive;
-  const labelColor = focused ? colors.strong : colors.textMuted;
+  const color = focused ? colors.text : colors.iconInactive;
+  const icon = (
+    <View style={ANDROID ? styles.indicator : styles.iconBox}>
+      {ANDROID ? (
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            styles.androidPill,
+            { backgroundColor: colors.selectedFill },
+            fill,
+          ]}
+        />
+      ) : null}
+      <Icon color={color} size={24} strokeWidth={focused ? 2.2 : 1.9} />
+      {item.dot ? (
+        <View style={[styles.dot, { backgroundColor: colors.accent, borderColor: colors.card }]} />
+      ) : null}
+    </View>
+  );
 
   return (
     <Pressable
@@ -137,19 +178,12 @@ function TabButton({
       onLongPress={onLongPress}
       style={styles.button}
     >
-      <View style={styles.indicator}>
-        <Animated.View
-          style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: pillColor }, pill]}
-        />
-        <Icon color={iconColor} size={sizes.tabIcon} strokeWidth={focused ? 2 : 1.75} />
-        {item.dot ? (
-          <View
-            style={[styles.dot, { backgroundColor: colors.accent, borderColor: colors.card }]}
-          />
-        ) : null}
-      </View>
+      {ANDROID ? null : (
+        <Animated.View style={[styles.iosFill, { backgroundColor: colors.selectedFill }, fill]} />
+      )}
+      {icon}
       <Text
-        style={[styles.label, { color: labelColor }, focused && styles.labelActive]}
+        style={[styles.label, { color }, focused && styles.labelActive]}
         numberOfLines={1}
         maxFontSizeMultiplier={1.2}
         importantForAccessibility="no"
@@ -161,9 +195,21 @@ function TabButton({
 }
 
 const styles = StyleSheet.create({
-  iosWrap: { position: 'absolute', left: 16, right: 16 },
-  iosShadow: { borderRadius: 28, boxShadow: shadows.floating },
-  iosBar: { borderRadius: 28 },
+  flex: { flex: 1 },
+  iosWrap: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 10 },
+  iosShadow: { borderRadius: BAR / 2, boxShadow: shadows.floating },
+  iosBar: { borderRadius: BAR / 2 },
+  iosRow: { height: BAR, paddingHorizontal: 5 },
+  iosFill: {
+    position: 'absolute',
+    top: 5,
+    bottom: 5,
+    left: 0,
+    right: 0,
+    borderRadius: (BAR - 10) / 2,
+  },
+  search: { width: BAR, height: BAR, borderRadius: BAR / 2 },
+  searchHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   androidWrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   androidBar: {
     flex: 1,
@@ -179,27 +225,30 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
+    alignSelf: 'stretch',
     minHeight: sizes.hitTarget,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 2,
   },
+  iconBox: { width: 30, height: 26, alignItems: 'center', justifyContent: 'center' },
   indicator: {
     width: 56,
     height: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pill: { borderRadius: 15 },
-  label: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14 },
-  labelActive: { fontFamily: fonts.semibold },
+  androidPill: { borderRadius: 15 },
+  label: { fontFamily: fonts.semibold, fontSize: 10, lineHeight: 13 },
+  labelActive: { fontFamily: fonts.bold },
   dot: {
     position: 'absolute',
-    top: 3,
-    right: 14,
+    top: 0,
+    right: ANDROID ? 14 : 0,
     width: 9,
     height: 9,
     borderRadius: 4.5,
     borderWidth: 1.5,
   },
+  pressed: { opacity: 0.7 },
 });

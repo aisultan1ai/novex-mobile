@@ -1,4 +1,4 @@
-import { ArrowUpDown } from 'lucide-react-native';
+import { ArrowUpDown } from '@/ui/icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -13,9 +13,8 @@ import Animated, {
 import { CityPicker } from '@/features/cities/CityPicker';
 import { useLocale } from '@/i18n/useLocale';
 import { cityLabel } from '@/lib/cities';
-import { cityCode } from '@/lib/cityCodes';
 import { haptics } from '@/lib/haptics';
-import { Text, fonts, motion, radii, shadows, sizes, spacing, useColors } from '@/ui';
+import { GlassSurface, Text, fonts, motion, radii, spacing, useColors } from '@/ui';
 
 export interface RouteCardProps {
   from: string;
@@ -27,11 +26,13 @@ export interface RouteCardProps {
   toError?: string;
 }
 
-const ROW = 62;
+const ROW = 72;
+const GAP = 8;
+const SWAP = 48;
 
 /**
- * Маршрут (DESIGN-TZ 6.3): серый блок, две строки — код города, подпись, город.
- * Кнопка справа меняет города местами, иконка поворачивается на 180° за 250 мс.
+ * Маршрут (направление E): две белые карточки «Откуда» и «Куда» с крупным названием города.
+ * Стеклянная кнопка между ними меняет города местами, иконка поворачивается на 180° за 250 мс.
  */
 export function RouteCard(props: RouteCardProps) {
   const { t } = useTranslation();
@@ -53,42 +54,37 @@ export function RouteCard(props: RouteCardProps) {
 
   return (
     <View>
-      <View style={[styles.block, { backgroundColor: colors.subtle }]}>
+      <View style={styles.block}>
         <RouteRow
-          kind="from"
           label={t('quote.from')}
           placeholder={t('quote.fromPlaceholder')}
           city={props.from}
           error={props.fromError}
           onPress={() => setPicking('from')}
         />
-        <View style={[styles.divider, { backgroundColor: colors.divider }]} />
         <RouteRow
-          kind="to"
           label={t('quote.to')}
           placeholder={t('quote.toPlaceholder')}
           city={props.to}
           error={props.toError}
           onPress={() => setPicking('to')}
         />
-        <Pressable
-          onPress={() => {
-            haptics.select();
-            setSwapped((s) => !s);
-            props.onSwap();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={t('quote.swap')}
-          style={[
-            styles.swap,
-            styles.swapButton,
-            { backgroundColor: colors.card, boxShadow: shadows.button },
-          ]}
-        >
-          <Animated.View style={iconStyle}>
-            <ArrowUpDown color={colors.text} size={20} strokeWidth={1.75} />
-          </Animated.View>
-        </Pressable>
+        <GlassSurface interactive style={styles.swap}>
+          <Pressable
+            onPress={() => {
+              haptics.select();
+              setSwapped((s) => !s);
+              props.onSwap();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('quote.swap')}
+            style={({ pressed }) => [styles.swapHit, pressed && { opacity: 0.7 }]}
+          >
+            <Animated.View style={iconStyle}>
+              <ArrowUpDown color={colors.text} size={20} strokeWidth={2.2} />
+            </Animated.View>
+          </Pressable>
+        </GlassSurface>
       </View>
       {props.fromError || props.toError ? (
         <Text variant="caption" style={[styles.error, { color: colors.danger }]}>
@@ -110,14 +106,12 @@ export function RouteCard(props: RouteCardProps) {
 }
 
 function RouteRow({
-  kind,
   label,
   placeholder,
   city,
   error,
   onPress,
 }: {
-  kind: 'from' | 'to';
   label: string;
   placeholder: string;
   city: string;
@@ -133,16 +127,14 @@ function RouteRow({
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${name || placeholder}`}
       accessibilityHint={error}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: colors.card, borderColor: error ? colors.danger : colors.line },
+        pressed && { opacity: 0.7 },
+      ]}
     >
-      <Text
-        style={[styles.code, { color: kind === 'from' ? colors.textMuted : colors.strong }]}
-        importantForAccessibility="no"
-      >
-        {city ? cityCode(city) : '—'}
-      </Text>
       <View style={styles.texts}>
-        <Text variant="caption" style={{ color: error ? colors.danger : colors.textMuted }}>
+        <Text style={[styles.label, { color: error ? colors.danger : colors.textMuted }]}>
           {label}
         </Text>
         <Text
@@ -157,26 +149,27 @@ function RouteRow({
 }
 
 const styles = StyleSheet.create({
-  block: { borderRadius: radii.group },
+  block: { gap: GAP },
   row: {
     height: ROW,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingLeft: spacing.md,
-    paddingRight: 64,
+    paddingLeft: 20,
+    paddingRight: SWAP + 28,
+    borderRadius: radii.group,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  code: { width: 34, fontFamily: fonts.display, fontSize: 15, letterSpacing: 0.3 },
-  texts: { flex: 1, gap: 1 },
-  city: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21 },
-  divider: { height: 1, marginLeft: 64, marginRight: 64 },
-  swap: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  swapButton: {
-    right: 12,
-    top: ROW - sizes.hitTarget / 2,
-    width: sizes.hitTarget,
-    height: sizes.hitTarget,
-    borderRadius: sizes.hitTarget / 2,
+  texts: { flex: 1 },
+  label: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16 },
+  city: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.3 },
+  swap: {
+    position: 'absolute',
+    right: 20,
+    top: ROW + GAP / 2 - SWAP / 2,
+    width: SWAP,
+    height: SWAP,
+    borderRadius: SWAP / 2,
   },
+  swapHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   error: { marginTop: spacing.xxs },
 });

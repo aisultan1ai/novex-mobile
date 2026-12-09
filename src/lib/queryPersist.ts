@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { onlineManager, type Query, type QueryClient } from '@tanstack/react-query';
+import { focusManager, onlineManager, type Query, type QueryClient } from '@tanstack/react-query';
 import { persistQueryClient } from '@tanstack/react-query-persist-client';
 import Constants from 'expo-constants';
 import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
 import type { SessionStatus } from '@/store/session';
 
@@ -52,6 +53,21 @@ export function listenToNetwork() {
       setOnline(state.isConnected !== false && state.isInternetReachable !== false);
     }),
   );
+}
+
+/**
+ * «Фокус» для React Query — приложение на экране. Без этого в React Native опрос статусов
+ * (трекинг, проверка чека) продолжается в фоне, а при возврате в приложение устаревшие
+ * данные не обновляются.
+ */
+let listeningFocus = false;
+export function listenToAppFocus() {
+  if (listeningFocus) return;
+  listeningFocus = true;
+  focusManager.setEventListener((setFocused) => {
+    const sub = AppState.addEventListener('change', (state) => setFocused(state === 'active'));
+    return () => sub.remove();
+  });
 }
 
 export function useIsOnline(): boolean {

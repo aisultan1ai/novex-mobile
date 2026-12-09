@@ -1,14 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentRef,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AppState, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
@@ -24,10 +16,12 @@ import { describeStatus } from '@/lib/orderStatus';
 import { useSessionStore } from '@/store/session';
 import {
   BottomBar,
+  BrandFormScreen,
+  BrandPill,
+  BrandSteps,
   CarrierLogo,
   RequestError,
   RouteCodes,
-  Screen,
   Skeleton,
   SkeletonGroup,
   StateView,
@@ -35,7 +29,6 @@ import {
   radii,
   spacing,
   useColors,
-  useScreenInsets,
 } from '@/ui';
 
 import {
@@ -61,7 +54,7 @@ import {
   useCheckoutProgressHydrated,
   type SavedParty,
 } from './checkoutProgress';
-import { CheckRow, FlowHeader, SummaryBlock } from './components';
+import { CheckRow, SummaryBlock } from './components';
 import { DetailsStep } from './DetailsStep';
 import { PartyStep } from './PartyStep';
 import { useCseRecalc, useDraft, useSubmitShipment, type OrderDraft } from './useCheckout';
@@ -95,8 +88,7 @@ export function CheckoutScreen() {
 
   if (draft.isPending || draft.isError || !progressReady) {
     return (
-      <Screen>
-        <FlowHeader title={t('checkout.title')} onBack={back} />
+      <BrandFormScreen title={t('checkout.title')} onBack={back} scroll={false}>
         {!draft.isError ? (
           <SkeletonGroup label={t('common.loading')}>
             <Skeleton height={56} radius={radii.input} />
@@ -106,7 +98,7 @@ export function CheckoutScreen() {
         ) : (
           <StateView kind="error" error={draft.error} onRetry={() => void draft.refetch()} />
         )}
-      </Screen>
+      </BrandFormScreen>
     );
   }
 
@@ -322,7 +314,14 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
   };
 
   return (
-    <Screen
+    <BrandFormScreen
+      title={stepNames[step]}
+      onBack={goBack}
+      right={
+        <BrandPill>{t('checkout.stepShort', { n: index + 1, total: STEPS.length })}</BrandPill>
+      }
+      hero={<BrandSteps labels={STEPS.map((s) => stepNames[s])} current={index + 1} />}
+      scrollRef={scrollRef}
       footer={
         <BottomBar
           totalLabel={t('tariffs.total')}
@@ -347,40 +346,33 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
         />
       }
     >
-      <FlowHeader
-        title={stepNames[step]}
-        step={t('checkout.stepOf', { n: index + 1, total: STEPS.length })}
-        onBack={goBack}
-      />
-      <FlowScroll scrollRef={scrollRef}>
-        {step === 'sender' ? (
-          <PartyStep key="sender" form={sender} addresses={addresses} />
-        ) : step === 'recipient' ? (
-          <PartyStep key="recipient" form={recipient} addresses={addresses} />
-        ) : step === 'details' ? (
-          <DetailsStep
-            form={details}
-            pickup={supportsPickup(draft.carrier_code_snapshot)}
-            cse={cse ? { from: draft.from_city_snapshot, to: draft.to_city_snapshot } : undefined}
-          />
-        ) : (
-          <Review
-            draft={draft}
-            sender={sender}
-            recipient={recipient}
-            details={details}
-            onEdit={go}
-            consent={consent}
-            onConsent={(v) => {
-              setConsent(v);
-              if (v) setConsentError(false);
-            }}
-            consentError={consentError ? t('validation.pdConsent') : undefined}
-            error={<RequestError error={submit.error} />}
-          />
-        )}
-      </FlowScroll>
-    </Screen>
+      {step === 'sender' ? (
+        <PartyStep key="sender" form={sender} addresses={addresses} />
+      ) : step === 'recipient' ? (
+        <PartyStep key="recipient" form={recipient} addresses={addresses} />
+      ) : step === 'details' ? (
+        <DetailsStep
+          form={details}
+          pickup={supportsPickup(draft.carrier_code_snapshot)}
+          cse={cse ? { from: draft.from_city_snapshot, to: draft.to_city_snapshot } : undefined}
+        />
+      ) : (
+        <Review
+          draft={draft}
+          sender={sender}
+          recipient={recipient}
+          details={details}
+          onEdit={go}
+          consent={consent}
+          onConsent={(v) => {
+            setConsent(v);
+            if (v) setConsentError(false);
+          }}
+          consentError={consentError ? t('validation.pdConsent') : undefined}
+          error={<RequestError error={submit.error} />}
+        />
+      )}
+    </BrandFormScreen>
   );
 }
 
@@ -517,27 +509,6 @@ function Review({
       />
       {error}
     </View>
-  );
-}
-
-function FlowScroll({
-  children,
-  scrollRef,
-}: {
-  children: ReactNode;
-  scrollRef: RefObject<ComponentRef<typeof ScrollView> | null>;
-}) {
-  const insets = useScreenInsets();
-  return (
-    <ScrollView
-      ref={scrollRef}
-      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      showsVerticalScrollIndicator={false}
-    >
-      {children}
-    </ScrollView>
   );
 }
 

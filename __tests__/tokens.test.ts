@@ -46,8 +46,12 @@ describe.each([
   });
 });
 
-describe('правило «cyan не цвет текста на белом»', () => {
-  it('cyan на белом не дотягивает до 4.5 — поэтому он только фон кнопки и рамка выбора', () => {
-    expect(contrast(lightColors.accent, lightColors.background)).toBeLessThan(4.5);
+describe('акцент — королевский синий', () => {
+  it.each([
+    ['светлая', lightColors],
+    ['тёмная', darkColors],
+  ])('%s тема: читается как текст на фоне и на карточке', (_, colors) => {
+    expect(contrast(colors.accent, colors.background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.accent, colors.card)).toBeGreaterThanOrEqual(4.5);
   });
 });

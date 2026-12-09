@@ -1,17 +1,16 @@
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  Inter_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/inter';
-import {
-  SpaceGrotesk_500Medium,
-  SpaceGrotesk_600SemiBold,
-  SpaceGrotesk_700Bold,
-} from '@expo-google-fonts/space-grotesk';
+// Шрифты — по одному начертанию, а не через корень пакета: корневой index.js тянет в сборку
+// все начертания семейства (у Inter их 18 по ~340 КБ).
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
+import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold';
+import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
+import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -27,13 +26,14 @@ import { BiometricGate } from '@/features/biometrics/BiometricGate';
 import { useBootstrapSession } from '@/features/session/useBootstrapSession';
 import { useSyncLocale } from '@/i18n/useSyncLocale';
 import { createQueryClient } from '@/lib/queryClient';
-import { bindPersistenceToSession, listenToNetwork } from '@/lib/queryPersist';
+import { bindPersistenceToSession, listenToAppFocus, listenToNetwork } from '@/lib/queryPersist';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { useSessionStore } from '@/store/session';
 import { useColors, useIsDark } from '@/ui';
 
 initSentry();
 listenToNetwork();
+listenToAppFocus();
 void SplashScreen.preventAutoHideAsync();
 
 function RootLayout() {
@@ -44,9 +44,10 @@ function RootLayout() {
     Inter_600SemiBold,
     Inter_700Bold,
     Inter_800ExtraBold,
-    // Голос бренда: заголовки, цены, коды городов и словесный знак (DESIGN.md).
-    SpaceGrotesk_500Medium,
-    SpaceGrotesk_600SemiBold,
+    // Заголовки, цены и цифры — геометричный Manrope; Space Grotesk — словесный знак.
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
     SpaceGrotesk_700Bold,
   });
   const colors = useColors();

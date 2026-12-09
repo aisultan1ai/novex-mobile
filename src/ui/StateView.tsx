@@ -1,4 +1,4 @@
-import { CircleAlert, Inbox, WifiOff } from 'lucide-react-native';
+import { CircleAlert, Inbox, WifiOff } from '@/ui/icons';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 

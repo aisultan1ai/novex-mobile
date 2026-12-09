@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { TFunction } from 'i18next';
-import { Layers, Package, Paperclip, Plus } from 'lucide-react-native';
+import { Layers, Package, Paperclip, Plus } from '@/ui/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -22,13 +22,13 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { useSessionStore } from '@/store/session';
 import {
+  BrandAmount,
   Button,
   ListGroup,
   ListRow,
   RequestError,
   Skeleton,
   SkeletonGroup,
-  StatTile,
   StateView,
   Text,
   radii,
@@ -65,6 +65,7 @@ export function BatchesScreen() {
   return (
     <SubScreen
       title={t('batches.title')}
+      subtitle={t('batches.intro')}
       footer={
         <View style={styles.footer}>
           <Button
@@ -75,7 +76,6 @@ export function BatchesScreen() {
         </View>
       }
     >
-      <Text tone="muted">{t('batches.intro')}</Text>
       {batches.isPending ? (
         <SkeletonGroup label={t('common.loading')}>
           <Skeleton height={64} radius={radii.tile} />
@@ -140,24 +140,21 @@ function BatchView({ batch }: { batch: Batch }) {
   const due = batchNeedsPayment(batch);
 
   return (
-    <SubScreen title={t('batches.batchTitle', { id: batch.id })}>
-      <Text tone="muted">
-        {t('batches.summary', {
-          from: cityLabel(batch.from_city, locale) || batch.from_city,
-          date: formatDate(batch.created_at, locale),
-          state: batchStateLabel(batch.state, t),
-        })}
-      </Text>
-      <View style={styles.tiles}>
-        <StatTile size="large" label={t('batches.total')} value={formatMoney(batch.total_amount)} />
-        <StatTile
-          size="large"
-          tone={due ? 'strong' : 'default'}
-          label={t('batches.due')}
-          value={formatMoney(batch.amount_due)}
-        />
-      </View>
-
+    <SubScreen
+      title={t('batches.batchTitle', { id: batch.id })}
+      subtitle={t('batches.summary', {
+        from: cityLabel(batch.from_city, locale) || batch.from_city,
+        date: formatDate(batch.created_at, locale),
+        state: batchStateLabel(batch.state, t),
+      })}
+      hero={
+        due ? (
+          <BrandAmount label={t('batches.due')} value={formatMoney(batch.amount_due)} />
+        ) : (
+          <BrandAmount label={t('batches.total')} value={formatMoney(batch.total_amount)} />
+        )
+      }
+    >
       {batch.carrier_pickup_number ? (
         <Text variant="label" tone="muted">
           {t('batches.pickup', { number: batch.carrier_pickup_number })}
@@ -320,7 +317,6 @@ function BatchPayment({ batch }: { batch: Batch }) {
 
 const styles = StyleSheet.create({
   footer: { paddingHorizontal: screenPadding, paddingBottom: spacing.xs },
-  tiles: { flexDirection: 'row', gap: 10 },
   payment: { gap: spacing.sm },
   box: { padding: spacing.md, borderRadius: radii.card, gap: spacing.xxs },
 });

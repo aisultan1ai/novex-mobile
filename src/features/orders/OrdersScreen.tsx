@@ -1,5 +1,7 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Package, Search, UserRound } from '@/ui/icons';
 import {
   useCallback,
   useEffect,
@@ -20,6 +22,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLocale } from '@/i18n/useLocale';
 import { cityLabel } from '@/lib/cities';
@@ -29,9 +32,11 @@ import { describeStatus, isKnownStatus } from '@/lib/orderStatus';
 import { useIsOnline } from '@/lib/queryPersist';
 import { useSessionStore } from '@/store/session';
 import {
+  BrandBackdrop,
   Button,
-  Chip,
-  LargeTitle,
+  GlassIconButton,
+  Pulse,
+  Segmented,
   OfflineNote,
   Screen,
   SearchField,
@@ -41,13 +46,15 @@ import {
   Text,
   TicketCard,
   fonts,
+  glass,
+  onDark,
   radii,
+  screenPadding,
   spacing,
   useCollapsingTitle,
   useColors,
   useScreenInsets,
 } from '@/ui';
-import { OpenBoxIllustration } from '@/ui/illustrations';
 
 import { isPreparing, orderHref } from './orderActions';
 import { TicketExpand, type Rect } from './TicketExpand';
@@ -122,7 +129,9 @@ export function OrdersScreen() {
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
   const orders = useOrders();
   const online = useIsOnline();
-  const header = useCollapsingTitle(t('tabs.orders'));
+  const safe = useSafeAreaInsets();
+  const header = useCollapsingTitle(t('tabs.orders'), 90, safe.top);
+  const focused = useIsFocused();
   const [filter, setFilter] = useState<OrderFilter>('active');
   const [query, setQuery] = useState('');
   const [expand, setExpand] = useState<{ rect: Rect; order: Order } | null>(null);
@@ -145,6 +154,7 @@ export function OrdersScreen() {
   // Черновик — в оформление, остальное — на экран заказа (накладная, отмена, отзыв…).
   const openOrder = useCallback((order: Order) => router.push(orderHref(order)), [router]);
 
+  const colors = useColors();
   const onTicket = useCallback(
     (order: Order, e: GestureResponderEvent) => {
       haptics.select();
@@ -191,13 +201,22 @@ export function OrdersScreen() {
     ) : null;
 
   let body: ReactNode;
+  let search: ReactNode = null;
+  let blank: ReactNode = null;
   if (!signedIn) {
-    body = (
+    blank = (
       <EmptyOrders
         title={t('orders.guestTitle')}
         text={t('orders.guestText')}
         primary={{ title: t('auth.signIn'), onPress: () => router.push('/sign-in') }}
         secondary={{ title: t('orders.haveTrackNumber'), onPress: () => router.push('/track') }}
+        corner={
+          <GlassIconButton
+            icon={UserRound}
+            accessibilityLabel={t('auth.signIn')}
+            onPress={() => router.push('/sign-in')}
+          />
+        }
       />
     );
   } else if (orders.isPending) {
@@ -211,7 +230,7 @@ export function OrdersScreen() {
   } else if (orders.isError && !orders.data) {
     body = <StateView kind="error" error={orders.error} onRetry={() => void orders.refetch()} />;
   } else if (all.length === 0) {
-    body = (
+    blank = (
       <EmptyOrders
         title={t('orders.emptyTitle')}
         text={t('orders.emptyText')}
@@ -220,33 +239,31 @@ export function OrdersScreen() {
       />
     );
   } else {
+    search = (
+      <SearchField
+        onBrand
+        label={t('orders.search')}
+        placeholder={t('orders.search')}
+        value={query}
+        onChangeText={setQuery}
+      />
+    );
     body = (
       <>
-        <SearchField
-          label={t('orders.search')}
-          placeholder={t('orders.search')}
-          value={query}
-          onChangeText={setQuery}
+        <Segmented
+          items={FILTERS.map((f) => ({
+            value: f,
+            label:
+              f === 'active' && counts.active > 0
+                ? `${t('orders.filters.active')} · ${counts.active}`
+                : t(`orders.filters.${f}`),
+          }))}
+          value={filter}
+          onChange={(f) => {
+            haptics.select();
+            setFilter(f);
+          }}
         />
-        <View style={styles.filters} accessibilityRole="tablist">
-          {FILTERS.map((f) => (
-            <Chip
-              key={f}
-              height={38}
-              label={
-                f === 'active' && counts.active > 0
-                  ? `${t('orders.filters.active')} · ${counts.active}`
-                  : t(`orders.filters.${f}`)
-              }
-              selected={filter === f}
-              onPress={() => {
-                if (filter === f) return;
-                haptics.select();
-                setFilter(f);
-              }}
-            />
-          ))}
-        </View>
       </>
     );
   }
@@ -288,8 +305,18 @@ export function OrdersScreen() {
     [onTicket, openOrder, query, router, t],
   );
 
+  if (blank) {
+    return (
+      <Screen withTabBar padded={false} edges={[]} background={colors.brand}>
+        {focused ? <StatusBar style="light" /> : null}
+        {blank}
+      </Screen>
+    );
+  }
+
   return (
-    <Screen withTabBar overlay={header.overlay}>
+    <Screen withTabBar edges={[]} overlay={header.overlay}>
+      {focused ? <StatusBar style={header.collapsed ? 'auto' : 'light'} /> : null}
       <OrdersList
         items={items}
         renderItem={renderItem}
@@ -298,7 +325,14 @@ export function OrdersScreen() {
         footer={footer}
         header={
           <View style={styles.header}>
-            <LargeTitle title={t('tabs.orders')} />
+            <View style={[styles.brand, { paddingTop: safe.top + spacing.sm }]}>
+              <View style={[styles.overscroll, { backgroundColor: colors.brand }]} />
+              <BrandBackdrop arcY={search ? 150 : 110} style={styles.brandBg} />
+              <Text style={styles.brandTitle} accessibilityRole="header">
+                {t('tabs.orders')}
+              </Text>
+              {search}
+            </View>
             {signedIn && orders.data && (!online || orders.isRefetchError) ? (
               <OfflineNote updatedAt={orders.dataUpdatedAt} offline={!online} />
             ) : null}
@@ -405,31 +439,45 @@ function OrderRow({
   );
 }
 
+/** Гость или ещё нет заказов (макет «Посылки · гость»): весь экран синий, коробка «парит» в волнах. */
 function EmptyOrders({
   title,
   text,
   primary,
   secondary,
+  corner,
 }: {
   title: string;
   text: string;
   primary: { title: string; onPress: () => void };
   secondary: { title: string; onPress: () => void };
+  corner?: ReactNode;
 }) {
+  const { t } = useTranslation();
+  const safe = useSafeAreaInsets();
+  const insets = useScreenInsets();
   return (
     <View style={styles.empty}>
-      <View style={styles.illustration}>
-        <OpenBoxIllustration />
+      <BrandBackdrop arcY={170} />
+      <View style={[styles.emptyTop, { paddingTop: safe.top + spacing.sm }]}>
+        <Text style={styles.brandTitle} accessibilityRole="header">
+          {t('tabs.orders')}
+        </Text>
+        {corner}
       </View>
-      <Text variant="largeTitle" accessibilityRole="header" style={styles.emptyTitle}>
-        {title}
-      </Text>
-      <Text tone="muted" style={styles.emptyText}>
-        {text}
-      </Text>
-      <View style={styles.emptyActions}>
-        <Button title={primary.title} onPress={primary.onPress} />
-        <Button variant="ghost" title={secondary.title} onPress={secondary.onPress} />
+      <View style={styles.emptyCenter}>
+        <View style={styles.emptyBox}>
+          <Pulse size={120} color={onDark.track} />
+          <View style={styles.emptyTile}>
+            <Package color={onDark.text} size={56} strokeWidth={1.6} />
+          </View>
+        </View>
+        <Text style={styles.emptyTitle}>{title}</Text>
+        <Text style={styles.emptyText}>{text}</Text>
+      </View>
+      <View style={[styles.emptyActions, { paddingBottom: insets.bottom + spacing.sm }]}>
+        <Button variant="onBrand" title={primary.title} onPress={primary.onPress} />
+        <Button variant="glass" icon={Search} title={secondary.title} onPress={secondary.onPress} />
       </View>
     </View>
   );
@@ -494,8 +542,27 @@ const styles = StyleSheet.create({
   // Отступы повторяют прежнюю вёрстку: между блоками шапки 14, до первого билета 18, между билетами 12,
   // перед заголовком месяца 30, под ним 4.
   header: { gap: spacing.md - 2 },
+  brand: {
+    marginHorizontal: -screenPadding,
+    marginBottom: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.lg,
+    gap: spacing.md,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    overflow: 'hidden',
+  },
+  overscroll: { position: 'absolute', left: 0, right: 0, top: -1000, height: 1000 },
+  brandBg: { borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
+  brandTitle: {
+    paddingLeft: spacing.xxs,
+    fontFamily: fonts.display,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.6,
+    color: onDark.text,
+  },
   notFound: { gap: spacing.sm, paddingTop: spacing.md - 2 },
-  filters: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
   firstTicket: { paddingTop: spacing.md - 2 + spacing.xxs },
   ticket: { paddingTop: spacing.sm },
   month: { paddingTop: spacing.md - 2 + spacing.md },
@@ -515,11 +582,54 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   rowText: { flex: 1, paddingVertical: spacing.xs },
-  rowTitle: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20 },
+  rowTitle: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
   pressed: { opacity: 0.7 },
-  empty: { paddingTop: spacing.xxl },
-  illustration: { alignItems: 'center' },
-  emptyTitle: { marginTop: spacing.xxl },
-  emptyText: { marginTop: spacing.sm, fontSize: 16, lineHeight: 24 },
-  emptyActions: { marginTop: spacing.xl, gap: 6 },
+  empty: { flex: 1 },
+  emptyTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: screenPadding - spacing.xxs,
+    paddingRight: spacing.md,
+  },
+  emptyCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    gap: spacing.sm,
+  },
+  emptyBox: {
+    width: 120,
+    height: 120,
+    marginBottom: spacing.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTile: {
+    width: 120,
+    height: 120,
+    borderRadius: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: glass.onDark.fallback,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: glass.onDark.border,
+  },
+  emptyTitle: {
+    textAlign: 'center',
+    fontFamily: fonts.display,
+    fontSize: 28,
+    lineHeight: 32,
+    letterSpacing: -0.5,
+    color: onDark.text,
+  },
+  emptyText: {
+    textAlign: 'center',
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    lineHeight: 22,
+    color: onDark.textSecondary,
+  },
+  emptyActions: { paddingHorizontal: spacing.md, gap: 10 },
 });

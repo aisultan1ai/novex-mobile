@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Bell, FileText, Globe, Moon, Package } from 'lucide-react-native';
+import { ArrowLeft, Bell, FileText, Globe, Moon, Package } from '@/ui/icons';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';

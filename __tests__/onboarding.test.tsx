@@ -38,19 +38,18 @@ describe('онбординг', () => {
     expect(screen.getByRole('header', { name: /Отправить посылку/ })).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Далее' }));
-    expect(screen.getByRole('header', { name: /Курьер сам/ })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /Все службы/ })).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Далее' }));
-    expect(screen.getByRole('header', { name: /Всегда знаете/ })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /Каждый шаг/ })).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Начать' }));
     expect(useSettingsStore.getState().onboardingSeen).toBe(true);
   });
 
-  it('«Пропустить» сразу завершает; язык переключается', async () => {
+  it('«Пропустить» сразу завершает; переключателя языка нет', async () => {
     await renderRouter(routes, { initialUrl: '/onboarding', wrapper });
-    await fireEvent.press(screen.getByRole('radio', { name: 'Қазақша' }));
-    expect(useSettingsStore.getState().locale).toBe('kk');
+    expect(screen.queryByRole('radio', { name: 'Қазақша' })).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Пропустить' }));
     expect(useSettingsStore.getState().onboardingSeen).toBe(true);

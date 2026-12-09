@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { Mail } from '@/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -13,17 +14,23 @@ import { haptics } from '@/lib/haptics';
 import {
   Button,
   RequestError,
-  Screen,
   Text,
   TextField,
-  Wordmark,
+  fonts,
   screenPadding,
   sizes,
   spacing,
   useColors,
 } from '@/ui';
 
-import { AuthScroll, AuthTopBar, PasswordField, useCloseAuth } from './AuthChrome';
+import {
+  AuthHeading,
+  AuthScreen,
+  AuthScroll,
+  AuthTopBar,
+  PasswordField,
+  useCloseAuth,
+} from './AuthChrome';
 import { emailField } from './authForms';
 
 const schema = z.object({
@@ -72,31 +79,33 @@ export function SignInScreen() {
   }, onInvalidForm);
 
   return (
-    <Screen
+    <AuthScreen
       footer={
         <View style={styles.footer}>
-          <Button
-            variant="secondary"
-            title={t('auth.createAccount')}
-            onPress={() => router.push('/register')}
-          />
           <Button
             title={t('auth.signIn')}
             loading={form.formState.isSubmitting}
             onPress={() => void submit()}
           />
+          <Pressable
+            onPress={() => router.push('/register')}
+            accessibilityRole="button"
+            accessibilityLabel={t('auth.createAccount')}
+            style={styles.create}
+          >
+            <Text style={[styles.createText, { color: colors.textMuted }]}>
+              {t('auth.noAccount')}{' '}
+              <Text style={[styles.createText, styles.createLink, { color: colors.link }]}>
+                {t('auth.create')}
+              </Text>
+            </Text>
+          </Pressable>
         </View>
       }
     >
       <AuthTopBar />
+      <AuthHeading title={t('auth.welcomeTitle')} text={t('auth.wallText')} />
       <AuthScroll>
-        <View style={styles.brand}>
-          <Wordmark size={34} />
-          <Text tone="muted" style={styles.subtitle}>
-            {t('auth.wallText')}
-          </Text>
-        </View>
-
         <View style={styles.fields}>
           <Controller
             control={form.control}
@@ -105,6 +114,7 @@ export function SignInScreen() {
               <TextField
                 ref={field.ref}
                 label={t('auth.email')}
+                icon={Mail}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
@@ -140,7 +150,7 @@ export function SignInScreen() {
             accessibilityRole="button"
             style={styles.forgot}
           >
-            <Text variant="bodyStrong" style={[styles.forgotText, { color: colors.strong }]}>
+            <Text variant="bodyStrong" style={[styles.forgotText, { color: colors.link }]}>
               {t('auth.forgotPassword')}
             </Text>
           </Pressable>
@@ -148,23 +158,23 @@ export function SignInScreen() {
 
         <RequestError error={requestError} />
       </AuthScroll>
-    </Screen>
+    </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  brand: { alignItems: 'center', marginTop: spacing.xl },
-  subtitle: { marginTop: 10, textAlign: 'center', fontSize: 15 },
-  fields: { gap: 22, marginTop: spacing.xl },
+  fields: { gap: 10 },
   forgot: {
     alignSelf: 'flex-end',
     minHeight: sizes.hitTarget,
     justifyContent: 'center',
-    marginTop: -6,
   },
   forgotText: { fontSize: 14 },
+  create: { minHeight: sizes.hitTarget, alignItems: 'center', justifyContent: 'center' },
+  createText: { fontFamily: fonts.semibold, fontSize: 15 },
+  createLink: { fontFamily: fonts.extrabold },
   footer: {
-    gap: spacing.sm,
+    gap: spacing.xxs,
     paddingHorizontal: screenPadding,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams } from 'expo-router';
-import { MailCheck } from 'lucide-react-native';
+import { Mail, MailCheck } from '@/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -11,9 +11,16 @@ import { forgotPassword } from '@/api/endpoints/auth';
 import { ApiError } from '@/api/errors';
 import { fieldError, onInvalidForm } from '@/lib/forms';
 import { haptics } from '@/lib/haptics';
-import { Button, RequestError, Screen, TextField, screenPadding, spacing, useColors } from '@/ui';
+import { Button, RequestError, TextField, screenPadding, spacing } from '@/ui';
 
-import { AuthHeading, AuthScroll, AuthTopBar, useBackToSignIn } from './AuthChrome';
+import {
+  AuthBadge,
+  AuthHeading,
+  AuthScreen,
+  AuthScroll,
+  AuthTopBar,
+  useBackToSignIn,
+} from './AuthChrome';
 import { emailSchema } from './authForms';
 
 type Values = z.infer<typeof emailSchema>;
@@ -25,7 +32,6 @@ type Values = z.infer<typeof emailSchema>;
  */
 export function ForgotPasswordScreen() {
   const { t } = useTranslation();
-  const colors = useColors();
   const backToSignIn = useBackToSignIn();
   const { email: initialEmail } = useLocalSearchParams<{ email?: string }>();
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -55,7 +61,7 @@ export function ForgotPasswordScreen() {
 
   if (sentTo) {
     return (
-      <Screen
+      <AuthScreen
         footer={
           <View style={styles.footer}>
             <Button title={t('forgot.backToSignIn')} onPress={backToSignIn} />
@@ -63,21 +69,16 @@ export function ForgotPasswordScreen() {
         }
       >
         <AuthTopBar />
+        <AuthHeading title={t('forgot.sentTitle')} text={t('forgot.sentText', { email: sentTo })} />
         <AuthScroll>
-          <View style={styles.icon}>
-            <MailCheck color={colors.strong} size={48} strokeWidth={1.5} />
-          </View>
-          <AuthHeading
-            title={t('forgot.sentTitle')}
-            text={t('forgot.sentText', { email: sentTo })}
-          />
+          <AuthBadge icon={MailCheck} />
         </AuthScroll>
-      </Screen>
+      </AuthScreen>
     );
   }
 
   return (
-    <Screen
+    <AuthScreen
       footer={
         <View style={styles.footer}>
           <Button
@@ -89,8 +90,8 @@ export function ForgotPasswordScreen() {
       }
     >
       <AuthTopBar />
+      <AuthHeading title={t('forgot.title')} text={t('forgot.text')} />
       <AuthScroll>
-        <AuthHeading title={t('forgot.title')} text={t('forgot.text')} />
         <Controller
           control={form.control}
           name="email"
@@ -98,6 +99,7 @@ export function ForgotPasswordScreen() {
             <TextField
               ref={field.ref}
               label={t('auth.email')}
+              icon={Mail}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -113,12 +115,11 @@ export function ForgotPasswordScreen() {
         />
         <RequestError error={requestError} />
       </AuthScroll>
-    </Screen>
+    </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  icon: { marginTop: spacing.xl },
   footer: {
     paddingHorizontal: screenPadding,
     paddingTop: spacing.sm,

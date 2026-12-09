@@ -1,13 +1,8 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
-import {
-  CircleAlert,
-  CircleCheck,
-  CreditCard,
-  FileText,
-  Truck,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import type { LucideIcon } from 'lucide-react-native';
+import { CircleAlert, CircleCheck, CreditCard, FileText, Truck } from '@/ui/icons';
 import { useCallback, useMemo, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -18,6 +13,8 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import type { components } from '@/api/schema';
 import { orderHref } from '@/features/orders/orderActions';
 import { PushPrompt } from '@/features/push/PushPrompt';
@@ -27,15 +24,15 @@ import { formatDate, formatTime } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { useSessionStore } from '@/store/session';
 import {
+  BrandTabHeader,
   Button,
-  Chip,
-  LargeTitle,
   Screen,
   Skeleton,
   SkeletonGroup,
   StateView,
   Text,
   fonts,
+  onDark,
   spacing,
   useCollapsingTitle,
   useColors,
@@ -80,7 +77,9 @@ export function NotificationsScreen() {
   const router = useRouter();
   const locale = useLocale();
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
-  const header = useCollapsingTitle(t('tabs.notifications'));
+  const safe = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const header = useCollapsingTitle(t('tabs.notifications'), 90, safe.top);
   const list = useNotifications();
   const orders = useOrders().data?.items;
   const markRead = useMarkRead();
@@ -156,26 +155,31 @@ export function NotificationsScreen() {
   const unread = list.data?.unread_count ?? 0;
 
   return (
-    <Screen withTabBar overlay={header.overlay}>
+    <Screen withTabBar edges={[]} overlay={header.overlay}>
+      {focused ? <StatusBar style={header.collapsed ? 'auto' : 'light'} /> : null}
       <NotificationsList
         rows={rows}
         renderItem={renderItem}
         onScroll={header.onScroll}
         header={
           <View>
-            <LargeTitle
+            <BrandTabHeader
               title={t('tabs.notifications')}
+              arcY={170}
               right={
                 signedIn && unread > 0 ? (
-                  <Chip
-                    height={36}
-                    label={t('notifications.markAllRead')}
+                  <Pressable
                     onPress={() => markAll.mutate()}
-                  />
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.markAll, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.markAllText}>{t('notifications.markAllRead')}</Text>
+                  </Pressable>
                 ) : undefined
               }
-            />
-            <PushPrompt place="notifications" style={styles.prompt} />
+            >
+              <PushPrompt place="notifications" onBrand />
+            </BrandTabHeader>
             {body}
           </View>
         }
@@ -298,7 +302,16 @@ const typeOf = (row: NotificationListItem) => row.type;
 
 const styles = StyleSheet.create({
   guest: { gap: spacing.md, paddingTop: spacing.xl },
-  prompt: { marginTop: spacing.sm },
+  markAll: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  markAllText: { fontFamily: fonts.bold, fontSize: 14, color: onDark.text },
   // 22 — прежний отступ секции дня сверху.
   sectionTitle: { fontFamily: fonts.semibold, marginTop: 22, marginBottom: spacing.xxs },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: spacing.sm },

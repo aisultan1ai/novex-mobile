@@ -1,4 +1,4 @@
-import { Bell } from 'lucide-react-native';
+import { Bell } from '@/ui/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -6,7 +6,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { haptics } from '@/lib/haptics';
 import { useSessionStore } from '@/store/session';
 import { useSettingsStore } from '@/store/settings';
-import { Button, Text, radii, spacing, useColors } from '@/ui';
+import { Button, Text, onDark, radii, spacing, useColors } from '@/ui';
 
 import { enablePush, usePushPermission } from './push';
 
@@ -19,9 +19,12 @@ import { enablePush, usePushPermission } from './push';
  */
 export function PushPrompt({
   place,
+  onBrand = false,
   style,
 }: {
   place: 'orderPlaced' | 'notifications';
+  /** На синей шапке: стеклянная карточка, белый текст и белая кнопка. */
+  onBrand?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { t } = useTranslation();
@@ -48,26 +51,33 @@ export function PushPrompt({
 
   return (
     <View
-      style={[styles.card, { backgroundColor: colors.accentTint }, style]}
+      style={[styles.card, onBrand ? styles.glass : { backgroundColor: colors.accentTint }, style]}
       accessibilityRole="summary"
     >
       <View style={styles.head}>
-        <Bell color={colors.text} size={22} strokeWidth={1.8} />
-        <Text variant="heading" style={styles.title}>
+        <View style={[styles.tile, { backgroundColor: onBrand ? onDark.text : colors.card }]}>
+          <Bell color={onBrand ? colors.brand : colors.accent} size={20} strokeWidth={2.2} />
+        </View>
+        <Text variant="heading" style={[styles.title, onBrand && { color: onDark.text }]}>
           {t('notifications.pushTitle')}
         </Text>
       </View>
-      <Text tone="muted">
+      <Text tone={onBrand ? undefined : 'muted'} style={onBrand && { color: onDark.textSecondary }}>
         {blocked ? t('notifications.pushDeniedText') : t('notifications.pushText')}
       </Text>
       <View style={styles.actions}>
         <Button
+          variant={onBrand ? 'onBrand' : 'primary'}
           title={blocked ? t('notifications.pushSettings') : t('notifications.pushEnable')}
           loading={busy}
           onPress={() => void enable()}
         />
         {place === 'orderPlaced' ? (
-          <Button variant="ghost" title={t('notifications.pushLater')} onPress={dismiss} />
+          <Button
+            variant={onBrand ? 'glass' : 'ghost'}
+            title={t('notifications.pushLater')}
+            onPress={dismiss}
+          />
         ) : null}
       </View>
     </View>
@@ -76,7 +86,14 @@ export function PushPrompt({
 
 const styles = StyleSheet.create({
   card: { borderRadius: radii.card, padding: spacing.md, gap: spacing.xs },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  glass: {
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  tile: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1 },
   actions: { gap: spacing.xxs, marginTop: spacing.xs },
 });

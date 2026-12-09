@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, ChevronLeft, Copy, Share2 } from '@/ui/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -27,15 +27,16 @@ import { useLocale } from '@/i18n/useLocale';
 import { cityLabel } from '@/lib/cities';
 import { formatDate, formatTime } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
+import { shipmentStage } from '@/features/home/useActiveShipment';
 import { isKnownStatus } from '@/lib/orderStatus';
 import {
+  BrandPanel,
   Button,
+  GlassIconButton,
   GlassSurface,
-  RouteCodes,
   Screen,
   Skeleton,
   SkeletonGroup,
-  StatTile,
   StateView,
   Text,
   Timeline,
@@ -51,25 +52,23 @@ import {
   type TimelineItem,
 } from '@/ui';
 
-import { MAP_HEIGHT, TrackingMap } from './components/TrackingMap';
+import { HERO_OVERLAP, TRACKING_HERO_HEIGHT, TrackingHero } from './components/TrackingHero';
 import type { ShipmentLiveState } from './liveState';
 import { normalizeTrackingNumber, usePublicTracking } from './usePublicTracking';
 
 /** После этой прокрутки шапка становится светлым стеклом с заголовком (DESIGN-TZ 6.8). */
-const COLLAPSE_AT = 380;
-const SHEET_OVERLAP = 28;
+const COLLAPSE_AT = 300;
 
 /**
  * Трекинг (DESIGN-TZ 6.8) — и для своих заказов, и публичный по ссылке /tracking/{номер} без входа.
  *
  *   ScrollView
- *   ├── TrackingMap — тёмная статичная схема ≈500 pt (координат курьера в API нет)
- *   └── лист (радиус 28, наезжает на схему на 28 pt, «ручка»)
- *       ├── RouteCodes lg с городами и датами
- *       ├── StatTile «Трек-номер» (нажатие = копировать) · StatTile «Ожидаемая доставка»
+ *   ├── TrackingHero — синяя шапка: маршрут, статус, срок крупно, шкала этапов
+ *   └── содержимое на сером фоне
+ *       ├── StatTile «Трек-номер» (нажатие = копировать) · StatTile «Перевозчик»
  *       ├── «Статус доставки» — Timeline из событий
  *       └── «Поделиться трекингом»
- *   overlay: «назад» — стекло на схеме, после 380 pt шапка светлая с «{статус} · {дата}»
+ *   overlay: «назад» — стекло на синей шапке, после 300 pt шапка светлая с «{статус} · {дата}»
  *
  * «Позвонить» не показываем: в публичном трекинге телефона курьера нет.
  */
@@ -118,17 +117,12 @@ export function TrackingScreen() {
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
         >
-          <TrackingMap
-            mode={state.phase === 'outForDelivery' ? 'city' : 'intercity'}
-            fromLabel={cityLabel(state.fromCity, locale)}
-            toLabel={cityLabel(state.toCity, locale)}
-            badge={state.phase === 'outForDelivery' ? t('tracking.courierOnTheWay') : undefined}
-          />
+          <StateHero state={state} />
           <TrackingSheet number={number} state={state} events={events} isStale={isStale} />
         </ScrollView>
       ) : query.isPending ? (
         <SkeletonGroup label={t('common.loading')}>
-          <Skeleton height={MAP_HEIGHT} radius={0} />
+          <Skeleton height={TRACKING_HERO_HEIGHT} radius={0} />
           <View style={styles.skeletonSheet}>
             <Skeleton height={120} radius={radii.card} />
             <Skeleton height={72} radius={radii.tile} />
@@ -166,24 +160,9 @@ function TrackingSheet({
   isStale: boolean;
 }) {
   const { t } = useTranslation();
-  const colors = useColors();
   const locale = useLocale();
   const safe = useSafeAreaInsets();
   const [copied, setCopied] = useState(false);
-
-  const fromCaption = events?.length
-    ? stamp(events[events.length - 1]!.occurred_at, locale)
-    : undefined;
-  const toCaption = state.deliveredAt
-    ? stamp(state.deliveredAt, locale)
-    : state.etaTo
-      ? t('tracking.until', { date: formatDate(state.etaTo, locale) })
-      : undefined;
-  const expected = state.deliveredAt
-    ? stamp(state.deliveredAt, locale)
-    : state.etaFrom && state.etaTo
-      ? range(state.etaFrom, state.etaTo, locale)
-      : '—';
 
   const items = useMemo<TimelineItem[]>(() => {
     const sorted = [...(events ?? [])].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
@@ -214,51 +193,19 @@ function TrackingSheet({
   };
 
   return (
-    <View
-      style={[
-        styles.sheet,
-        { backgroundColor: colors.background, paddingBottom: safe.bottom + spacing.xl },
-      ]}
-    >
-      <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
-
-      <View style={[styles.routeCard, { borderColor: colors.line }]}>
-        <RouteCodes
-          from={state.fromCity}
-          to={state.toCity}
-          size="lg"
-          arrow
-          showCities
-          fromCaption={fromCaption}
-          toCaption={toCaption}
-        />
-      </View>
-
-      <View style={styles.tiles}>
-        <StatTile
-          label={t('tracking.trackNumber')}
-          value={copied ? t('common.copied') : number}
-          onPress={() => void copy()}
-          accessibilityLabel={t('tracking.copyNumber', { number })}
-          accessibilityHint={copied ? t('common.copied') : undefined}
-        />
-        <StatTile
-          label={state.deliveredAt ? t('tracking.delivered') : t('tracking.expectedDelivery')}
-          value={expected}
-          tone="strong"
-        />
-      </View>
-
-      <Text variant="section" accessibilityRole="header" style={styles.sectionTitle}>
-        {t('tracking.history')}
-      </Text>
-      {items.length > 0 ? (
-        <Timeline items={items} accessibilityLabel={t('tracking.history')} />
-      ) : (
-        <Text tone="muted">
-          {events ? t('tracking.historyEmpty') : t('tracking.historyOffline')}
+    <BrandPanel style={[styles.sheet, { paddingBottom: safe.bottom + spacing.lg }]}>
+      <View>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          {t('tracking.history')}
         </Text>
-      )}
+        {items.length > 0 ? (
+          <Timeline items={items} accessibilityLabel={t('tracking.history')} />
+        ) : (
+          <Text tone="muted">
+            {events ? t('tracking.historyEmpty') : t('tracking.historyOffline')}
+          </Text>
+        )}
+      </View>
 
       {isStale ? (
         <Text variant="caption" tone="muted" style={styles.stale}>
@@ -266,8 +213,53 @@ function TrackingSheet({
         </Text>
       ) : null}
 
-      <Button title={t('tracking.shareCta')} onPress={share} style={styles.share} />
-    </View>
+      <View style={styles.actions}>
+        <Button
+          variant="secondary"
+          icon={Copy}
+          title={copied ? t('common.copied') : t('tracking.trackNumber')}
+          accessibilityLabel={t('tracking.copyNumber', { number })}
+          onPress={() => void copy()}
+          style={styles.flex}
+        />
+        <Button
+          icon={Share2}
+          title={t('tracking.shareCta')}
+          onPress={share}
+          style={styles.shareBtn}
+        />
+      </View>
+    </BrandPanel>
+  );
+}
+
+/** Синяя шапка трекинга из состояния отправления. */
+function StateHero({ state }: { state: ShipmentLiveState }) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const stage = shipmentStage(state.phase, state.status);
+  const eta = state.deliveredAt
+    ? formatDate(state.deliveredAt, locale)
+    : state.etaFrom && state.etaTo
+      ? range(state.etaFrom, state.etaTo, locale)
+      : '—';
+  return (
+    <TrackingHero
+      title={`${cityLabel(state.fromCity, locale)} → ${cityLabel(state.toCity, locale)}`}
+      status={
+        isKnownStatus(state.status)
+          ? t(`orderStatus.${state.status}`)
+          : t(`statusGroup.${state.group}`)
+      }
+      subtitle={[state.trackingNumber, state.carrierName].filter(Boolean).join(' · ')}
+      etaLabel={state.deliveredAt ? t('tracking.delivered') : t('tracking.expectedDelivery')}
+      etaValue={eta}
+      stage={stage}
+      problem={state.phase === 'problem'}
+      fromLabel={cityLabel(state.fromCity, locale)}
+      toLabel={cityLabel(state.toCity, locale)}
+      stageLabel={t(`home.stage${stage}` as 'home.stage1')}
+    />
   );
 }
 
@@ -312,16 +304,13 @@ export function TrackingHeader({
             <ArrowLeft color={iconColor} size={22} strokeWidth={2} />
           </Pressable>
         ) : (
-          <GlassSurface variant="onDark" style={styles.round}>
-            <Pressable
-              onPress={onBack}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.back')}
-              style={styles.roundInner}
-            >
-              <ArrowLeft color={iconColor} size={22} strokeWidth={2} />
-            </Pressable>
-          </GlassSurface>
+          <GlassIconButton
+            icon={ChevronLeft}
+            accessibilityLabel={t('common.back')}
+            onPress={onBack}
+            iconSize={24}
+            strokeWidth={2.4}
+          />
         )}
         <Text
           style={[styles.headerTitle, { opacity: collapsed ? 1 : 0 }]}
@@ -350,19 +339,12 @@ const minutesSince = (iso: string) =>
 const styles = StyleSheet.create({
   state: { flex: 1, paddingHorizontal: screenPadding, justifyContent: 'center' },
   skeletonSheet: { padding: screenPadding, gap: spacing.sm },
-  sheet: {
-    marginTop: -SHEET_OVERLAP,
-    borderTopLeftRadius: radii.sheet,
-    borderTopRightRadius: radii.sheet,
-    paddingTop: 10,
-    paddingHorizontal: screenPadding,
-  },
-  handle: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center' },
-  routeCard: { marginTop: 18, padding: 18, borderRadius: radii.card, borderWidth: 1 },
-  tiles: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  sectionTitle: { marginTop: spacing.lg, marginBottom: 14, fontSize: 17 },
+  sheet: { marginTop: -HERO_OVERLAP, padding: 20 },
+  sectionTitle: { marginBottom: 14, fontFamily: fonts.display, fontSize: 18 },
   stale: { marginTop: spacing.sm },
-  share: { marginTop: spacing.lg },
+  actions: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.xl },
+  flex: { flex: 1 },
+  shareBtn: { flex: 1.4 },
   header: { position: 'absolute', top: 0, left: 0, right: 0 },
   headerGlass: { flex: 1, borderRadius: 0 },
   headerRow: {

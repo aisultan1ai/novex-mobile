@@ -1,4 +1,5 @@
-import { ChevronRight, type LucideIcon } from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { ChevronRight } from '@/ui/icons';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -6,12 +7,12 @@ import { Text } from './Text';
 import { useColors } from './theme';
 import { fonts, radii, spacing } from './tokens';
 
-/** Сгруппированный список в стиле iOS: фон subtle, радиус 18, строки 54 pt, тонкие разделители. */
+/** Сгруппированный список в стиле iOS: белая карточка на сером фоне, радиус group, строки 54 pt, тонкие разделители. */
 export function ListGroup({ children }: { children: ReactNode }) {
   const colors = useColors();
   const rows = Children.toArray(children).filter(isValidElement);
   return (
-    <View style={[styles.group, { backgroundColor: colors.subtle }]}>
+    <View style={[styles.group, { backgroundColor: colors.card }]}>
       {rows.map((row, index) => (
         <Fragment key={row.key ?? index}>
           {index > 0 ? (

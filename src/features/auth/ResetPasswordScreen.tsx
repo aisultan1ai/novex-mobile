@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CircleCheck, Link2Off } from 'lucide-react-native';
+import { CircleCheck, Link2Off } from '@/ui/icons';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -11,9 +11,17 @@ import { resetPassword } from '@/api/endpoints/auth';
 import { ApiError } from '@/api/errors';
 import { fieldError, onInvalidForm } from '@/lib/forms';
 import { haptics } from '@/lib/haptics';
-import { Button, RequestError, Screen, screenPadding, spacing, useColors } from '@/ui';
+import { Button, RequestError, screenPadding, spacing } from '@/ui';
 
-import { AuthHeading, AuthScroll, AuthTopBar, PasswordField, useBackToSignIn } from './AuthChrome';
+import {
+  AuthBadge,
+  AuthHeading,
+  AuthScreen,
+  AuthScroll,
+  AuthTopBar,
+  PasswordField,
+  useBackToSignIn,
+} from './AuthChrome';
 import { PASSWORD_MIN, resetSchema } from './authForms';
 
 type Values = z.infer<typeof resetSchema>;
@@ -25,7 +33,6 @@ type Values = z.infer<typeof resetSchema>;
 export function ResetPasswordScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const colors = useColors();
   const backToSignIn = useBackToSignIn();
   const { token } = useLocalSearchParams<{ token?: string }>();
   const [state, setState] = useState<'form' | 'done' | 'invalid'>(token ? 'form' : 'invalid');
@@ -59,7 +66,7 @@ export function ResetPasswordScreen() {
   if (state !== 'form') {
     const done = state === 'done';
     return (
-      <Screen
+      <AuthScreen
         footer={
           <View style={styles.footer}>
             {done ? (
@@ -74,25 +81,23 @@ export function ResetPasswordScreen() {
         }
       >
         <AuthTopBar />
+        <AuthHeading
+          title={done ? t('reset.doneTitle') : t('reset.invalidTitle')}
+          text={done ? t('reset.doneText') : t('reset.invalidText')}
+        />
         <AuthScroll>
-          <View style={styles.icon}>
-            {done ? (
-              <CircleCheck color={colors.status.success} size={48} strokeWidth={1.5} />
-            ) : (
-              <Link2Off color={colors.danger} size={48} strokeWidth={1.5} />
-            )}
-          </View>
-          <AuthHeading
-            title={done ? t('reset.doneTitle') : t('reset.invalidTitle')}
-            text={done ? t('reset.doneText') : t('reset.invalidText')}
-          />
+          {done ? (
+            <AuthBadge icon={CircleCheck} tone="success" />
+          ) : (
+            <AuthBadge icon={Link2Off} tone="danger" />
+          )}
         </AuthScroll>
-      </Screen>
+      </AuthScreen>
     );
   }
 
   return (
-    <Screen
+    <AuthScreen
       footer={
         <View style={styles.footer}>
           <Button
@@ -104,8 +109,8 @@ export function ResetPasswordScreen() {
       }
     >
       <AuthTopBar />
+      <AuthHeading title={t('reset.title')} text={t('reset.text', { min: PASSWORD_MIN })} />
       <AuthScroll>
-        <AuthHeading title={t('reset.title')} text={t('reset.text', { min: PASSWORD_MIN })} />
         <View style={styles.fields}>
           <Controller
             control={form.control}
@@ -144,12 +149,11 @@ export function ResetPasswordScreen() {
         </View>
         <RequestError error={requestError} />
       </AuthScroll>
-    </Screen>
+    </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  icon: { marginTop: spacing.xl },
   fields: { gap: 22 },
   footer: {
     paddingHorizontal: screenPadding,

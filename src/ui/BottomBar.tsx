@@ -100,7 +100,7 @@ function ProgressLine({ value, from }: { value: number; from: number }) {
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
     >
-      <Animated.View style={[styles.fill, { backgroundColor: colors.strong }, fill]} />
+      <Animated.View style={[styles.fill, { backgroundColor: colors.accent }, fill]} />
     </View>
   );
 }

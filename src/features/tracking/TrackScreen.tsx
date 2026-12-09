@@ -1,30 +1,28 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, ChevronRight, ScanLine } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, Package, ScanLine } from '@/ui/icons';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
+import { AuthHeading, AuthScreen, AuthScroll } from '@/features/auth/AuthChrome';
 import { useLocale } from '@/i18n/useLocale';
 import { cityLabel } from '@/lib/cities';
 import { formatDate } from '@/lib/format';
 import { fieldError, onInvalidForm } from '@/lib/forms';
 import {
   Button,
-  Screen,
+  GlassIconButton,
   StatusDot,
   Text,
   TextField,
   fonts,
   screenPadding,
-  sizes,
   spacing,
   useColors,
-  useScreenInsets,
 } from '@/ui';
-import { SearchParcelIllustration } from '@/ui/illustrations';
 
 import type { ShipmentLiveState } from './liveState';
 import { useTrackedShipments } from './trackedShipments';
@@ -39,7 +37,7 @@ const schema = z.object({
 
 /**
  * «Отследить по номеру» — экран стека (/track), без входа. Открывается с главной и из заказов.
- *   «назад» · иллюстрация · «Где моя посылка?» · поле трек-номера · подсказка
+ *   синяя шапка: «назад», «Где моя посылка?» · белый лист: поле трек-номера со сканером, подсказка
  *   «Недавние» — строки 64 pt: номер, статус точкой и текстом (без сети тоже видны)
  *   футер: «Отследить»
  * Справа в поле — сканер штрихкода с этикетки (/scan).
@@ -48,6 +46,7 @@ export function TrackScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const colors = useColors();
+  const safe = useSafeAreaInsets();
   const params = useLocalSearchParams<{ number?: string }>();
   const recent = useTrackedShipments((s) => s.recent);
   const byNumber = useTrackedShipments((s) => s.byNumber);
@@ -62,70 +61,65 @@ export function TrackScreen() {
   const submit = form.handleSubmit(({ number }) => open(number), onInvalidForm);
 
   return (
-    <Screen
+    <AuthScreen
       footer={
         <View style={styles.footer}>
           <Button title={t('tabs.track')} onPress={() => void submit()} />
         </View>
       }
     >
-      <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        accessibilityRole="button"
-        accessibilityLabel={t('common.back')}
-        hitSlop={spacing.xs}
-        style={styles.back}
-      >
-        <ArrowLeft color={colors.text} size={24} strokeWidth={1.75} />
-      </Pressable>
-      <TrackContent>
-        <View style={styles.illustration}>
-          <SearchParcelIllustration />
-        </View>
-        <Text variant="largeTitle" accessibilityRole="header" style={styles.center}>
-          {t('tracking.title')}
-        </Text>
-        <Text tone="muted" style={[styles.center, styles.subtitle]}>
-          {t('tracking.subtitle')}
-        </Text>
-
-        <View style={styles.inputRow}>
-          <Controller
-            control={form.control}
-            name="number"
-            render={({ field, fieldState }) => (
-              <TextField
-                ref={field.ref}
-                label={t('tracking.numberLabel')}
-                placeholder={t('tracking.numberPlaceholder')}
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={fieldError(t, fieldState.error)}
-                hint={fieldState.error ? undefined : t('tracking.hint')}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                autoFocus={!params.number && recent.length === 0}
-                returnKeyType="search"
-                onSubmitEditing={() => void submit()}
-                accessory={
-                  <Pressable
-                    onPress={() => router.push('/scan')}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('scan.open')}
-                    hitSlop={spacing.xs}
-                  >
-                    <ScanLine color={colors.text} size={24} strokeWidth={1.75} />
-                  </Pressable>
-                }
-              />
-            )}
-          />
-        </View>
+      <View style={[styles.top, { paddingTop: safe.top + spacing.xs }]}>
+        <GlassIconButton
+          icon={ChevronLeft}
+          iconSize={24}
+          strokeWidth={2.4}
+          accessibilityLabel={t('common.back')}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        />
+      </View>
+      <AuthHeading title={t('tracking.title')} text={t('tracking.subtitle')} />
+      <AuthScroll>
+        <Controller
+          control={form.control}
+          name="number"
+          render={({ field, fieldState }) => (
+            <TextField
+              ref={field.ref}
+              label={t('tracking.numberLabel')}
+              icon={Package}
+              placeholder={t('tracking.numberPlaceholder')}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldError(t, fieldState.error)}
+              hint={fieldState.error ? undefined : t('tracking.hint')}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              autoFocus={!params.number && recent.length === 0}
+              returnKeyType="search"
+              onSubmitEditing={() => void submit()}
+              accessory={
+                <Pressable
+                  onPress={() => router.push('/scan')}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('scan.open')}
+                  hitSlop={spacing.xs}
+                  style={({ pressed }) => [
+                    styles.scan,
+                    { backgroundColor: colors.selectedFill },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <ScanLine color={colors.onSelected} size={22} strokeWidth={2.2} />
+                </Pressable>
+              }
+            />
+          )}
+        />
 
         {recent.length > 0 ? (
           <View>
-            <Text variant="section" accessibilityRole="header" style={styles.recentTitle}>
+            <Text accessibilityRole="header" tone="muted" style={styles.recentTitle}>
               {t('tracking.recent')}
             </Text>
             {recent.map((number) => {
@@ -136,8 +130,8 @@ export function TrackScreen() {
             })}
           </View>
         ) : null}
-      </TrackContent>
-    </Screen>
+      </AuthScroll>
+    </AuthScreen>
   );
 }
 
@@ -183,35 +177,11 @@ function RecentRow({
   );
 }
 
-function TrackContent({ children }: { children: ReactNode }) {
-  const insets = useScreenInsets();
-  return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      showsVerticalScrollIndicator={false}
-    >
-      {children}
-    </ScrollView>
-  );
-}
-
 const styles = StyleSheet.create({
-  back: {
-    width: sizes.hitTarget,
-    height: sizes.hitTarget,
-    marginLeft: -spacing.xs,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  content: { paddingTop: spacing.xs },
-  illustration: { alignItems: 'center' },
-  center: { textAlign: 'center' },
-  subtitle: { marginTop: spacing.xs, fontSize: 15, lineHeight: 22 },
-  inputRow: { marginTop: spacing.lg },
+  top: { flexDirection: 'row', paddingHorizontal: spacing.md },
+  scan: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.8 },
-  recentTitle: { marginTop: 22, fontSize: 17 },
+  recentTitle: { marginTop: spacing.sm, fontFamily: fonts.bold, fontSize: 13 },
   row: {
     minHeight: 64,
     flexDirection: 'row',
@@ -220,7 +190,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   rowText: { flex: 1, gap: 2, paddingVertical: spacing.xs },
-  number: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: 0.32 },
+  number: { fontFamily: fonts.extrabold, fontSize: 16, letterSpacing: 0.32 },
   footer: { paddingHorizontal: screenPadding, paddingBottom: spacing.xs },
   flex: { flex: 1 },
 });

@@ -49,7 +49,14 @@ const needsAction = (status: string) => {
  * Посылка для карточки на главной. Вошедшему — его активные заказы (сначала требующие действия,
  * затем свежие); гостю — недоставленные отправления, которые он отслеживал по номеру.
  */
-export function useActiveShipment(): { shipment: ActiveShipment | null; more: number } {
+/** Следующие активные посылки — выглядывают из-под главной карточки на главной. */
+export type PeekShipment = Pick<ActiveShipment, 'from' | 'to' | 'status'>;
+
+export function useActiveShipment(): {
+  shipment: ActiveShipment | null;
+  more: number;
+  others: PeekShipment[];
+} {
   const orders = useOrders().data?.items;
   const recent = useTrackedShipments((s) => s.recent);
   const byNumber = useTrackedShipments((s) => s.byNumber);
@@ -83,6 +90,11 @@ export function useActiveShipment(): { shipment: ActiveShipment | null; more: nu
               : addDays(first.created_at, first.eta_days_max_snapshot),
         },
         more: active.length - 1,
+        others: active.slice(1, 3).map((o) => ({
+          from: o.from_city_snapshot,
+          to: o.to_city_snapshot,
+          status: o.status,
+        })),
       };
     }
 
@@ -90,7 +102,7 @@ export function useActiveShipment(): { shipment: ActiveShipment | null; more: nu
       .map((n) => byNumber[n])
       .filter((s) => s && s.phase !== 'delivered' && s.phase !== 'closed');
     const tracked = open[0];
-    if (!tracked) return { shipment: null, more: 0 };
+    if (!tracked) return { shipment: null, more: 0, others: [] };
     return {
       shipment: {
         from: tracked.fromCity,
@@ -104,6 +116,9 @@ export function useActiveShipment(): { shipment: ActiveShipment | null; more: nu
         etaTo: tracked.etaTo,
       },
       more: open.length - 1,
+      others: open
+        .slice(1, 3)
+        .map((s) => ({ from: s!.fromCity, to: s!.toCity, status: s!.status })),
     };
   }, [orders, recent, byNumber, now]);
 }

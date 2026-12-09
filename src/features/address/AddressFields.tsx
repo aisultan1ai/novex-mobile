@@ -1,4 +1,4 @@
-import { ClipboardPaste, Sparkles } from 'lucide-react-native';
+import { ClipboardPaste, Sparkles } from '@/ui/icons';
 import { Controller, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';

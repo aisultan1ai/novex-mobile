@@ -11,10 +11,10 @@ import {
   Images,
   Settings,
   TriangleAlert,
-} from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
+} from '@/ui/icons';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { parseContract, useContract, useProfile } from '@/features/profile/useProfile';
 import { formatMoney } from '@/lib/format';
@@ -23,9 +23,10 @@ import { describeStatus, type StatusGroup } from '@/lib/orderStatus';
 import { useSessionStore } from '@/store/session';
 import {
   BottomBar,
+  BrandAmount,
+  BrandFormScreen,
   Button,
   RequestError,
-  Screen,
   SelectableCard,
   Sheet,
   Skeleton,
@@ -37,13 +38,11 @@ import {
   sizes,
   spacing,
   useColors,
-  useScreenInsets,
   type BottomBarProps,
 } from '@/ui';
 
 import { MAX_PROOF_BYTES, prepareProofFile } from '@/lib/proofImage';
 
-import { FlowHeader } from './components';
 import {
   useBankTransfer,
   useDraft,
@@ -88,8 +87,7 @@ export function PaymentScreen() {
 
   if (draft.isPending || draft.isError) {
     return (
-      <Screen>
-        <FlowHeader title={t('payment.title')} onBack={back} />
+      <BrandFormScreen title={t('payment.title')} onBack={back} scroll={false}>
         {draft.isPending ? (
           <SkeletonGroup label={t('common.loading')}>
             <Skeleton height={72} radius={radii.card} />
@@ -99,7 +97,7 @@ export function PaymentScreen() {
         ) : (
           <StateView kind="error" error={draft.error} onRetry={() => void draft.refetch()} />
         )}
-      </Screen>
+      </BrandFormScreen>
     );
   }
 
@@ -266,7 +264,11 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
           };
 
   return (
-    <Screen
+    <BrandFormScreen
+      title={t('payment.title')}
+      subtitle={t('payment.subtitle')}
+      onBack={onBack}
+      hero={<BrandAmount label={t('payment.toPay')} value={formatMoney(amount)} />}
       footer={
         <BottomBar
           totalLabel={t('payment.toPay')}
@@ -277,89 +279,86 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
         />
       }
     >
-      <FlowHeader title={t('payment.title')} step={t('payment.subtitle')} onBack={onBack} />
-      <PaymentScroll>
-        {!waiting && canContract ? (
-          <View style={styles.methods} accessibilityRole="radiogroup">
-            <MethodCard
-              title={t('payment.transfer')}
-              text={t('payment.transferText')}
-              selected={method === 'transfer'}
-              onPress={() => setMethod('transfer')}
-            />
-            <MethodCard
-              title={t('payment.contract')}
-              text={t('payment.contractNumber', { number: contract?.number ?? '' })}
-              selected={method === 'contract'}
-              onPress={() => setMethod('contract')}
-            />
-          </View>
-        ) : null}
+      {!waiting && canContract ? (
+        <View style={styles.methods} accessibilityRole="radiogroup">
+          <MethodCard
+            title={t('payment.transfer')}
+            text={t('payment.transferText')}
+            selected={method === 'transfer'}
+            onPress={() => setMethod('transfer')}
+          />
+          <MethodCard
+            title={t('payment.contract')}
+            text={t('payment.contractNumber', { number: contract?.number ?? '' })}
+            selected={method === 'contract'}
+            onPress={() => setMethod('contract')}
+          />
+        </View>
+      ) : null}
 
-        {method === 'contract' ? (
-          <View style={styles.block}>
-            <Text>{t('payment.contractText')}</Text>
-            <RequestError error={byContract.error} />
-          </View>
-        ) : waiting ? (
-          <ReviewBanner />
-        ) : (
-          <>
-            {rejected ? <RejectedBanner /> : null}
-            {transfer.isPending ? (
-              <SkeletonGroup label={t('common.loading')}>
-                <Skeleton height={260} radius={radii.card} />
-              </SkeletonGroup>
-            ) : transfer.isError ? (
-              <StateView
-                kind="error"
-                error={transfer.error}
-                onRetry={() => void transfer.refetch()}
-              />
-            ) : transfer.data ? (
-              <>
-                <Requisites details={transfer.data.bank_details} />
-                <View style={styles.block}>
-                  <Text variant="section" accessibilityRole="header">
-                    {t('payment.proofTitle')}
-                  </Text>
-                  <Text variant="label" tone="muted">
-                    {t('payment.proofText')}
-                  </Text>
-                  <View style={styles.proofButtons}>
-                    <Button
-                      variant="secondary"
-                      icon={Camera}
-                      title={t('payment.proofPhoto')}
-                      onPress={() => setProofSheet('choose')}
-                      disabled={upload.isPending}
-                      style={styles.flex}
-                    />
-                    <Button
-                      variant="secondary"
-                      icon={FileUp}
-                      title={t('payment.proofFile')}
-                      onPress={() => void pickFile()}
-                      disabled={upload.isPending}
-                      style={styles.flex}
-                    />
-                  </View>
-                  {tooLarge ? (
-                    <Text
-                      variant="label"
-                      style={{ color: colors.danger }}
-                      accessibilityLiveRegion="polite"
-                    >
-                      {t('payment.fileTooLarge')}
-                    </Text>
-                  ) : null}
-                  <RequestError error={upload.error} />
+      {method === 'contract' ? (
+        <View style={styles.block}>
+          <Text>{t('payment.contractText')}</Text>
+          <RequestError error={byContract.error} />
+        </View>
+      ) : waiting ? (
+        <ReviewBanner />
+      ) : (
+        <>
+          {rejected ? <RejectedBanner /> : null}
+          {transfer.isPending ? (
+            <SkeletonGroup label={t('common.loading')}>
+              <Skeleton height={260} radius={radii.card} />
+            </SkeletonGroup>
+          ) : transfer.isError ? (
+            <StateView
+              kind="error"
+              error={transfer.error}
+              onRetry={() => void transfer.refetch()}
+            />
+          ) : transfer.data ? (
+            <>
+              <Requisites details={transfer.data.bank_details} />
+              <View style={styles.block}>
+                <Text variant="section" accessibilityRole="header">
+                  {t('payment.proofTitle')}
+                </Text>
+                <Text variant="label" tone="muted">
+                  {t('payment.proofText')}
+                </Text>
+                <View style={styles.proofButtons}>
+                  <Button
+                    variant="secondary"
+                    icon={Camera}
+                    title={t('payment.proofPhoto')}
+                    onPress={() => setProofSheet('choose')}
+                    disabled={upload.isPending}
+                    style={styles.flex}
+                  />
+                  <Button
+                    variant="secondary"
+                    icon={FileUp}
+                    title={t('payment.proofFile')}
+                    onPress={() => void pickFile()}
+                    disabled={upload.isPending}
+                    style={styles.flex}
+                  />
                 </View>
-              </>
-            ) : null}
-          </>
-        )}
-      </PaymentScroll>
+                {tooLarge ? (
+                  <Text
+                    variant="label"
+                    style={{ color: colors.danger }}
+                    accessibilityLiveRegion="polite"
+                  >
+                    {t('payment.fileTooLarge')}
+                  </Text>
+                ) : null}
+                <RequestError error={upload.error} />
+              </View>
+            </>
+          ) : null}
+        </>
+      )}
 
       <Sheet
         visible={confirmContract}
@@ -434,7 +433,7 @@ function PaymentFlow({ draft, onBack }: { draft: OrderDraft; onBack: () => void 
           />
         </View>
       </Sheet>
-    </Screen>
+    </BrandFormScreen>
   );
 }
 
@@ -594,20 +593,7 @@ function RejectedBanner() {
   );
 }
 
-function PaymentScroll({ children }: { children: ReactNode }) {
-  const insets = useScreenInsets();
-  return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}
-      showsVerticalScrollIndicator={false}
-    >
-      {children}
-    </ScrollView>
-  );
-}
-
 const styles = StyleSheet.create({
-  content: { gap: spacing.md },
   methods: { gap: spacing.xs },
   method: { padding: spacing.md, paddingRight: spacing.xl + spacing.xs, gap: 2, minHeight: 72 },
   block: { gap: spacing.xs },

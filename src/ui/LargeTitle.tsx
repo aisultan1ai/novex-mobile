@@ -28,7 +28,7 @@ export function LargeTitle({ title, right }: { title: string; right?: ReactNode 
  * сверху проявляется стеклянная шапка с заголовком 16/600. Возвращает обработчик прокрутки
  * и слой шапки для Screen overlay.
  */
-export function useCollapsingTitle(title: string, threshold = 40) {
+export function useCollapsingTitle(title: string, threshold = 40, topInset = 0) {
   const [collapsed, setCollapsed] = useState(false);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = e.nativeEvent.contentOffset.y > threshold;
@@ -38,7 +38,7 @@ export function useCollapsingTitle(title: string, threshold = 40) {
     collapsed,
     onScroll,
     scrollEventThrottle: 16,
-    overlay: <CollapsedHeader title={title} visible={collapsed} />,
+    overlay: <CollapsedHeader title={title} visible={collapsed} topInset={topInset} />,
   };
 }
 
@@ -47,11 +47,14 @@ export function CollapsedHeader({
   visible,
   left,
   right,
+  topInset = 0,
 }: {
   title: string;
   visible: boolean;
   left?: ReactNode;
   right?: ReactNode;
+  /** Экран без верхней safe area (синяя шапка до края) — стекло заходит под статус-бар. */
+  topInset?: number;
 }) {
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(visible ? 1 : 0);
@@ -68,7 +71,7 @@ export function CollapsedHeader({
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
     >
-      <GlassSurface style={styles.bar} bordered>
+      <GlassSurface style={[styles.bar, topInset ? { paddingTop: topInset } : null]} bordered>
         <View style={styles.side}>{left}</View>
         <Text style={styles.small} numberOfLines={1} accessibilityRole="header">
           {title}

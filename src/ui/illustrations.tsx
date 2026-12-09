@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { Check } from 'lucide-react-native';
+import { Check } from '@/ui/icons';
 
 import { useColors } from './theme';
 

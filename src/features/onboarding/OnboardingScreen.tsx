@@ -1,21 +1,24 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { ChevronRight } from '@/ui/icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
+  FadeIn,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withRepeat,
   withTiming,
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { Locale } from '@/api/client';
 import { haptics } from '@/lib/haptics';
 import { useSettingsStore } from '@/store/settings';
 import {
@@ -23,60 +26,55 @@ import {
   Text,
   Wordmark,
   fonts,
-  radii,
+  onDark,
+  onboarding,
   screenPadding,
   spacing,
   typography,
-  useColors,
-  useIsDark,
 } from '@/ui';
 
-import { BoxScene, PlaneScene, SCENE_H, SCENE_W, TruckScene } from './scenes';
-
 const SLIDES = [
-  { key: 'slide1', Scene: BoxScene },
-  { key: 'slide2', Scene: TruckScene },
-  { key: 'slide3', Scene: PlaneScene },
+  { key: 'slide1', image: require('../../../assets/onboarding/slide-1.jpg') },
+  { key: 'slide2', image: require('../../../assets/onboarding/slide-2.jpg') },
+  { key: 'slide3', image: require('../../../assets/onboarding/slide-3.jpg') },
 ] as const;
 
+/** Фон студийных фото — экран продолжает его ниже картинки. */
+const BACKDROP = onboarding.backdrop;
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
-/** Под текст (три строки заголовка, четыре — подзаголовка), полоски, кнопку и верхнюю панель. */
-const TEXT_AND_CTA = 470;
-const MIN_SCENE_SCALE = 0.5;
+/** Картинка занимает верх экрана, но оставляет место под текст и кнопку на невысоких экранах. */
+const TEXT_AND_CTA = 330;
 
-/** Смена слайда: текст появляется со сдвигом 12 pt (DESIGN-TZ 7). */
+/** Смена слайда: текст выезжает снизу. */
 const textIn: EntryExitAnimationFunction = () => {
   'worklet';
   return {
-    initialValues: { opacity: 0, transform: [{ translateY: 12 }] },
+    initialValues: { opacity: 0, transform: [{ translateY: 24 }] },
     animations: {
-      opacity: withTiming(1, { duration: 350, easing: EASE }),
-      transform: [{ translateY: withTiming(0, { duration: 350, easing: EASE }) }],
+      opacity: withTiming(1, { duration: 420, easing: EASE }),
+      transform: [{ translateY: withTiming(0, { duration: 420, easing: EASE }) }],
     },
   };
 };
 
 /**
- * Онбординг (DESIGN-TZ 6.1, палитра v2.1): тёплый светлый фон, сцена ≈360 pt на мягком абрикосовом
- * круге, «novex.», заголовок hero, текст, три полоски прогресса, CTA «Далее / Начать».
- * Сверху — переключатель языка и «Пропустить».
- * Слайды листаются свайпом и кнопкой. После — сразу на главный экран (гостевой режим).
+ * Онбординг (макет F1, стиль A): студийное фото во всю ширину, плавно уходящее в синий фон,
+ * медленно «дышит» (zoom 1 → 1.07). Ниже — заголовок, текст, точки и белая кнопка «Далее / Начать».
+ * Сверху «novex.» и «Пропустить». Язык выбирается в профиле — на онбординге переключателя нет.
  */
 export function OnboardingScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
-  const colors = useColors();
-  const isDark = useIsDark();
   const safe = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const setSeen = useSettingsStore((s) => s.setOnboardingSeen);
-  const setLocale = useSettingsStore((s) => s.setLocale);
   const [index, setIndex] = useState(0);
   const last = index === SLIDES.length - 1;
   const slide = SLIDES[index]!;
 
   const finish = () => {
+    haptics.success();
     setSeen();
     router.replace('/');
   };
@@ -97,186 +95,191 @@ export function OnboardingScreen() {
     },
   });
 
-  const locale: Locale = i18n.language === 'kk' ? 'kk' : 'ru';
-  // Сцена ужимается и по высоте: на невысоких экранах текст и кнопка иначе налезают друг на друга.
-  const sceneRoom = height - safe.top - safe.bottom - TEXT_AND_CTA;
-  const scale = Math.min(1, width / SCENE_W, Math.max(MIN_SCENE_SCALE, sceneRoom / SCENE_H));
+  const imageH = Math.max(260, Math.min(width * 1.12, height - safe.bottom - TEXT_AND_CTA));
 
   return (
-    <View
-      style={[
-        styles.root,
-        {
-          backgroundColor: colors.background,
-          paddingTop: safe.top,
-          paddingBottom: safe.bottom + spacing.lg,
-        },
-      ]}
-    >
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-      <View style={styles.topBar}>
-        <View style={[styles.pill, { backgroundColor: colors.subtle }]}>
-          <View
-            style={styles.langs}
-            accessibilityRole="radiogroup"
-            accessibilityLabel={t('onboarding.language')}
-          >
-            {(['ru', 'kk'] as const).map((l) => (
-              <Pressable
-                key={l}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: locale === l }}
-                accessibilityLabel={l === 'ru' ? 'Русский' : 'Қазақша'}
-                onPress={() => setLocale(l)}
-                style={[styles.lang, locale === l && { backgroundColor: colors.strong }]}
-              >
-                <Text
-                  style={[
-                    styles.pillText,
-                    { color: locale === l ? colors.onStrong : colors.textMuted },
-                  ]}
-                >
-                  {l === 'ru' ? 'Рус' : 'Қаз'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-        <Pressable onPress={finish} accessibilityRole="button" style={styles.skip}>
-          <Text style={[styles.pillText, { color: colors.textMuted }]}>{t('onboarding.skip')}</Text>
-        </Pressable>
-      </View>
-
+    <View style={[styles.root, { paddingBottom: safe.bottom + spacing.lg }]}>
+      <StatusBar style="light" />
       <GestureDetector gesture={swipe}>
         <View style={styles.body}>
           <View
-            style={[styles.scene, { height: SCENE_H * scale }]}
+            style={[styles.photo, { height: imageH }]}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            <View
-              style={[
-                styles.blob,
-                { backgroundColor: colors.warmTint, width: 300 * scale, height: 300 * scale },
-              ]}
-            />
-            <View style={{ transform: [{ scale }] }}>
-              <slide.Scene key={slide.key} />
-            </View>
+            <Animated.View
+              key={slide.key}
+              entering={reduceMotion ? undefined : FadeIn.duration(450)}
+              style={StyleSheet.absoluteFill}
+            >
+              <BreathingImage source={slide.image} still={reduceMotion} />
+            </Animated.View>
+            {/* Остальные фото уже декодированы: при перелистывании не мелькает пустой фон. */}
+            {SLIDES.filter((x) => x.key !== slide.key).map((x) => (
+              <Image key={x.key} source={x.image} style={styles.preload} />
+            ))}
+            {/* Низ фото растворяется в фоне экрана. */}
+            <Svg style={StyleSheet.absoluteFill} width="100%" height={imageH} pointerEvents="none">
+              <Defs>
+                <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0.62" stopColor={BACKDROP} stopOpacity={0} />
+                  <Stop offset="1" stopColor={BACKDROP} stopOpacity={1} />
+                </LinearGradient>
+                <LinearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={onboarding.shade} stopOpacity={0.45} />
+                  <Stop offset="0.25" stopColor={onboarding.shade} stopOpacity={0} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#top)" />
+              <Rect width="100%" height="100%" fill="url(#fade)" />
+            </Svg>
           </View>
 
-          <View style={styles.text}>
-            <Animated.View key={slide.key} entering={reduceMotion ? undefined : textIn}>
-              <Wordmark size={22} />
-              <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
-                {t(`onboarding.${slide.key}.title`)}
-              </Text>
-              <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-                {t(`onboarding.${slide.key}.text`)}
-              </Text>
-            </Animated.View>
-            <View style={styles.bars}>
-              {SLIDES.map((s, i) => (
-                <ProgressBar
-                  key={s.key}
-                  state={i < index ? 'done' : i === index ? 'active' : 'todo'}
-                  label={t('onboarding.slide', { n: i + 1 })}
-                  onPress={() => go(i)}
-                />
-              ))}
-            </View>
+          <View style={[styles.topBar, { top: safe.top + spacing.xs }]}>
+            <Wordmark size={24} onDark />
+            {!last ? (
+              <Pressable
+                onPress={finish}
+                accessibilityRole="button"
+                hitSlop={8}
+                style={styles.skip}
+              >
+                <Text style={styles.skipText}>{t('onboarding.skip')}</Text>
+              </Pressable>
+            ) : null}
           </View>
+
+          <Animated.View
+            key={slide.key}
+            entering={reduceMotion ? undefined : textIn}
+            style={styles.text}
+          >
+            <Text style={styles.title} accessibilityRole="header">
+              {t(`onboarding.${slide.key}.title`)}
+            </Text>
+            <Text style={styles.subtitle}>{t(`onboarding.${slide.key}.text`)}</Text>
+          </Animated.View>
         </View>
       </GestureDetector>
 
-      <View style={styles.cta}>
+      <View style={styles.footer}>
+        <View style={styles.dots}>
+          {SLIDES.map((s, i) => (
+            <Dot
+              key={s.key}
+              active={i === index}
+              label={t('onboarding.slide', { n: i + 1 })}
+              onPress={() => go(i)}
+            />
+          ))}
+        </View>
         <Button
-          size="large"
+          variant="onBrand"
+          trailingIcon={ChevronRight}
           title={last ? t('onboarding.start') : t('onboarding.next')}
           onPress={() => (last ? finish() : go(index + 1))}
+          style={styles.cta}
         />
       </View>
     </View>
   );
 }
 
-/** Полоска прогресса: активная заполняется за 600 мс. */
-function ProgressBar({
-  state,
-  label,
-  onPress,
-}: {
-  state: 'done' | 'active' | 'todo';
-  label: string;
-  onPress: () => void;
-}) {
-  const reduceMotion = useReducedMotion();
-  const fill = useSharedValue(state === 'done' ? 1 : 0);
+/** Фото медленно приближается и отдаляется — экран не выглядит статичной картинкой. */
+function BreathingImage({ source, still }: { source: number; still: boolean }) {
+  const zoom = useSharedValue(1);
   useEffect(() => {
-    const to = state === 'todo' ? 0 : 1;
-    fill.set(state === 'active' && !reduceMotion ? 0 : to);
-    if (state === 'active' && !reduceMotion)
-      fill.set(withTiming(1, { duration: 600, easing: EASE }));
-  }, [state, reduceMotion, fill]);
-  const colors = useColors();
-  const style = useAnimatedStyle(() => ({ width: `${fill.get() * 100}%` }));
+    if (still) return;
+    zoom.set(
+      withRepeat(
+        withTiming(1.07, { duration: 9000, easing: Easing.bezier(0.42, 0, 0.58, 1) }),
+        -1,
+        true,
+      ),
+    );
+  }, [still, zoom]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: zoom.get() }] }));
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, style]}>
+      <Image source={source} style={StyleSheet.absoluteFill} resizeMode="cover" />
+    </Animated.View>
+  );
+}
+
+/** Точка прогресса: активная вытягивается в пилюлю. */
+function Dot({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
+  const reduceMotion = useReducedMotion();
+  const w = useSharedValue(active ? 22 : 7);
+  useEffect(() => {
+    const to = active ? 22 : 7;
+    w.set(reduceMotion ? to : withTiming(to, { duration: 300, easing: EASE }));
+  }, [active, reduceMotion, w]);
+  const style = useAnimatedStyle(() => ({ width: w.get() }));
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: state === 'active' }}
-      hitSlop={{ top: 16, bottom: 16 }}
-      style={styles.bar}
+      accessibilityState={{ selected: active }}
+      hitSlop={{ top: 16, bottom: 16, left: 4, right: 4 }}
     >
-      <View style={[styles.track, { backgroundColor: colors.lineStrong }]}>
-        <Animated.View style={[styles.fill, { backgroundColor: colors.strong }, style]} />
-      </View>
+      <Animated.View
+        style={[
+          styles.dot,
+          { backgroundColor: active ? onDark.text : 'rgba(255,255,255,0.4)' },
+          style,
+        ]}
+      />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
-  },
-  pill: { height: 40, borderRadius: radii.pill },
-  langs: { flexDirection: 'row', padding: 3, gap: 2 },
-  lang: {
-    height: 34,
-    minWidth: 48,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-  },
-  skip: { height: 40, justifyContent: 'center', paddingHorizontal: spacing.md },
-  pillText: { fontFamily: fonts.semibold, fontSize: 14 },
+  root: { flex: 1, backgroundColor: BACKDROP },
   body: { flex: 1 },
-  scene: { alignItems: 'center', justifyContent: 'center', marginTop: spacing.xxs },
-  blob: { position: 'absolute', borderRadius: radii.pill },
-  text: { flex: 1, paddingHorizontal: 28, marginTop: spacing.md },
-  title: { ...typography.hero, marginTop: 14 },
-  subtitle: {
-    marginTop: 14,
-    fontFamily: fonts.regular,
-    fontSize: 17,
-    lineHeight: 25,
-  },
-  // Полоски прижаты к низу: при смене слайда с другой длиной текста они не прыгают.
-  bars: {
+  photo: { width: '100%', overflow: 'hidden' },
+  preload: { position: 'absolute', width: 1, height: 1, opacity: 0 },
+  topBar: {
+    position: 'absolute',
+    left: spacing.lg - 4,
+    right: spacing.md,
     flexDirection: 'row',
-    gap: spacing.xs,
-    marginTop: 'auto',
-    paddingTop: 28,
-    paddingBottom: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
   },
-  bar: { flex: 1, paddingVertical: 4 },
-  track: { height: 3, borderRadius: 2, overflow: 'hidden' },
-  fill: { height: 3 },
-  cta: { paddingHorizontal: screenPadding },
+  skip: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  skipText: { fontFamily: fonts.bold, fontSize: 14, color: onDark.text },
+  text: { paddingHorizontal: spacing.lg, marginTop: -spacing.lg },
+  title: {
+    ...typography.hero,
+    fontSize: 32,
+    lineHeight: 36,
+    letterSpacing: -0.8,
+    color: onDark.text,
+  },
+  subtitle: {
+    marginTop: 12,
+    fontFamily: fonts.medium,
+    fontSize: 16,
+    lineHeight: 23,
+    color: onDark.textSecondary,
+  },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: screenPadding + 4,
+  },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { height: 7, borderRadius: 4 },
+  cta: { minWidth: 136 },
 });
