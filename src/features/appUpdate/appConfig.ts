@@ -37,13 +37,21 @@ const forPlatform = (values: unknown): string | null => {
   return typeof v === 'string' && v.trim() ? v.trim() : null;
 };
 
+/**
+ * Ссылку на стор присылает сервер, а открывает её Linking.openURL. Пропускаем только сторы и https —
+ * чтобы подменённый ответ не открыл произвольную схему (tel:, intent:, чужое приложение).
+ */
+const STORE_URL = /^(https:\/\/|itms-apps:\/\/|market:\/\/)/i;
+export const safeStoreUrl = (url: string | null): string | null =>
+  url && STORE_URL.test(url) ? url : null;
+
 /** Пустое значение с сервера → контакт из сборки (EXPO_PUBLIC_SUPPORT_*). */
 export function parseAppConfig(data: Partial<AppConfig> | null | undefined): AppRequirements {
   const fallback = buildSupport();
   const s = data?.support;
   return {
     minVersion: forPlatform(data?.min_version),
-    storeUrl: forPlatform(data?.store_url),
+    storeUrl: safeStoreUrl(forPlatform(data?.store_url)),
     support: {
       phone: s?.phone?.trim() || fallback.phone,
       email: s?.email?.trim() || fallback.email,

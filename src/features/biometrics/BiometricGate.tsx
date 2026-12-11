@@ -107,9 +107,18 @@ export function BiometricGate({ children }: { children: ReactNode }) {
     }
   };
 
+  const covered = locked || offer;
+
   return (
     <>
-      {children}
+      {/* Пока экран закрыт, программы чтения с экрана (TalkBack, VoiceOver) не видят заказы под ним. */}
+      <View
+        style={styles.fill}
+        importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={covered}
+      >
+        {children}
+      </View>
       {/* Поверх навигации, а не вместо неё: после разблокировки клиент на том же экране. */}
       {locked ? (
         <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
@@ -266,6 +275,7 @@ function OfferScreen({
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs },
   pill: {
     flexDirection: 'row',

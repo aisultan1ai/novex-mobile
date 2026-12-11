@@ -210,6 +210,15 @@ describe('обновление приложения', () => {
     expect(isOutdated(req, '1.1.0')).toBe(false);
     expect(req.storeUrl).toMatch(/^https:\/\//);
   });
+
+  it('открывает только ссылки на стор и https', () => {
+    const url = (u: string) => parseAppConfig({ store_url: { ios: u, android: u } } as never).storeUrl;
+    expect(url('itms-apps://apps.apple.com/app/id1')).toBe('itms-apps://apps.apple.com/app/id1');
+    expect(url('market://details?id=kz.novex.app')).toBe('market://details?id=kz.novex.app');
+    expect(url('http://example.com')).toBeNull();
+    expect(url('javascript:alert(1)')).toBeNull();
+    expect(url('intent://evil#Intent;end')).toBeNull();
+  });
 });
 
 describe('офлайн-кэш', () => {

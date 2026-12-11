@@ -49,6 +49,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Без облачного бэкапа: кэш заказов и черновики (имена, телефоны, адреса) не уходят в Google Drive
+    // и не переезжают на другой телефон. Токены и ИИН/БИН из SecureStore в бэкап не попадали и раньше.
+    allowBackup: false,
     ...(APP_LINK_HOST
       ? {
           intentFilters: [
