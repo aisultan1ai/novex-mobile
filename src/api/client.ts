@@ -49,8 +49,8 @@ export function createApiClient(deps: ApiClientDeps) {
     try {
       // Cookie приложение не использует (ТЗ 5.2).
       return await fetchImpl(new Request(request, { headers, credentials: 'omit' }));
-    } catch {
-      throw ApiError.network();
+    } catch (cause) {
+      throw ApiError.network(cause);
     }
   }
 
@@ -63,8 +63,8 @@ export function createApiClient(deps: ApiClientDeps) {
       headers.set('X-Locale', deps.getLocale());
       try {
         return await fetchImpl(new Request(request, { headers, credentials: 'omit' }));
-      } catch {
-        throw ApiError.network();
+      } catch (cause) {
+        throw ApiError.network(cause);
       }
     },
   });
@@ -173,7 +173,7 @@ export async function unwrap<T>(
   try {
     result = await call;
   } catch (error) {
-    throw error instanceof ApiError ? error : ApiError.network();
+    throw error instanceof ApiError ? error : ApiError.network(error);
   }
   if (!result.response.ok) {
     throw ApiError.fromResponse(result.response.status, result.error);

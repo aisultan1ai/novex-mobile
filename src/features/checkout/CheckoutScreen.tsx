@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { AppState, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 
 import { tariffTitle } from '@/features/quote/components/TariffCard';
 import { useAddressBook, useProfile } from '@/features/profile/useProfile';
@@ -12,6 +12,7 @@ import { cityLabel } from '@/lib/cities';
 import { formatDate, formatMoney } from '@/lib/format';
 import { onInvalidForm } from '@/lib/forms';
 import { haptics } from '@/lib/haptics';
+import { useAndroidBack } from '@/lib/useAndroidBack';
 import { describeStatus } from '@/lib/orderStatus';
 import { useSessionStore } from '@/store/session';
 import {
@@ -86,10 +87,10 @@ export function CheckoutScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  if (draft.isPending || draft.isError || !progressReady) {
+  if (!draft.data || !progressReady) {
     return (
       <BrandFormScreen title={t('checkout.title')} onBack={back} scroll={false}>
-        {!draft.isError ? (
+        {!draft.isError || draft.data ? (
           <SkeletonGroup label={t('common.loading')}>
             <Skeleton height={56} radius={radii.input} />
             <Skeleton height={56} radius={radii.input} />
@@ -253,21 +254,7 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
     onExit();
   };
 
-  // Системная «Назад» на Android — на предыдущий шаг, а не закрыть оформление целиком.
-  // (На iOS свайп назад для этого экрана выключен в app/_layout.tsx.)
-  const goBackRef = useRef(goBack);
-  useEffect(() => {
-    goBackRef.current = goBack;
-  });
-  useFocusEffect(
-    useCallback(() => {
-      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        goBackRef.current();
-        return true;
-      });
-      return () => sub.remove();
-    }, []),
-  );
+  useAndroidBack(goBack);
 
   const next = async () => {
     if (step === 'sender') {
@@ -320,7 +307,9 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
       right={
         <BrandPill>{t('checkout.stepShort', { n: index + 1, total: STEPS.length })}</BrandPill>
       }
-      hero={<BrandSteps labels={STEPS.map((s) => stepNames[s])} current={index + 1} />}
+      hero={
+        <BrandSteps labels={STEPS.map((s) => t(`checkout.stepsShort.${s}`))} current={index + 1} />
+      }
       scrollRef={scrollRef}
       footer={
         <BottomBar

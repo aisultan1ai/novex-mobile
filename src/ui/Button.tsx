@@ -84,7 +84,16 @@ export function Button({
           : undefined;
 
   return (
-    <Animated.View style={[press.style, style]}>
+    <Animated.View
+      style={[
+        press.style,
+        // Неактивная кнопка полупрозрачна: без подложки сквозь неё виден список под футером.
+        inactive && variant === 'primary'
+          ? [styles.backing, { backgroundColor: colors.card }]
+          : null,
+        style,
+      ]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={title}
@@ -160,6 +169,7 @@ function Gradient({ top, bottom }: { top: string; bottom: string }) {
 }
 
 const styles = StyleSheet.create({
+  backing: { borderRadius: radii.button },
   gradient: { ...StyleSheet.absoluteFill, borderRadius: radii.button, overflow: 'hidden' },
   base: {
     borderRadius: radii.button,

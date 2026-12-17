@@ -12,7 +12,7 @@ import Animated, {
 import { Button, type ButtonProps } from './Button';
 import { GlassSurface } from './glass/GlassSurface';
 import { useScreenInsets } from './Screen';
-import { Text } from './Text';
+import { Text, brandGlyphs } from './Text';
 import { useColors } from './theme';
 import { motion, screenPadding, spacing, typography } from './tokens';
 
@@ -143,7 +143,7 @@ export function AnimatedPrice({ value, color }: { value: string; color: string }
         style={[typography.priceLarge, { color }]}
         numberOfLines={1}
       >
-        {value}
+        {brandGlyphs(value, typography.priceLarge.fontFamily).children}
       </Animated.Text>
     </View>
   );

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -17,9 +18,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ApiError } from '@/api/errors';
 import { config } from '@/config';
 import { PICKUP_SLOTS, isoDay, pickupDays } from '@/features/checkout/checkoutForm';
-import { useDraft } from '@/features/checkout/useCheckout';
+import { checkoutKeys, useDraft } from '@/features/checkout/useCheckout';
 import { tariffTitle } from '@/features/quote/components/TariffCard';
 import { useQuoteDraft } from '@/features/quote/quoteDraft';
 import { shipmentStage } from '@/features/home/useActiveShipment';
@@ -55,6 +57,7 @@ import {
   sizes,
   spacing,
   useColors,
+  useRefreshControl,
   type TimelineItem,
 } from '@/ui';
 
@@ -64,10 +67,13 @@ import {
   canReview,
   cancelMode,
   hasLabel,
+  isClosed,
   isPreparing,
   needsPayment,
+  orderEta,
   repeatQuoteForm,
   type CancelReason,
+  type OrderEta,
 } from './orderActions';
 import {
   useCancelOrder,
@@ -103,7 +109,7 @@ export function OrderScreen() {
       <Screen
         padded={false}
         edges={[]}
-        overlay={<TrackingHeader collapsed={false} title="" onBack={back} />}
+        overlay={<TrackingHeader collapsed={false} onLight title="" onBack={back} />}
       >
         {!order.isError ? (
           <SkeletonGroup label={t('common.loading')}>
@@ -115,7 +121,11 @@ export function OrderScreen() {
           </SkeletonGroup>
         ) : (
           <View style={styles.state}>
-            <StateView kind="error" error={order.error} onRetry={() => void order.refetch()} />
+            {order.error instanceof ApiError && order.error.status === 404 ? (
+              <StateView kind="empty" title={t('order.notFound')} text={t('order.notFoundText')} />
+            ) : (
+              <StateView kind="error" error={order.error} onRetry={() => void order.refetch()} />
+            )}
           </View>
         )}
       </Screen>
@@ -135,14 +145,23 @@ export const statusTitle = (status: string, t: TFunction) =>
     ? t(`orderStatus.${status}`)
     : t(`statusGroup.${describeStatus(status).group}`);
 
+const etaLabel = (eta: NonNullable<OrderEta>, t: TFunction) =>
+  ({
+    delivered: t('tracking.delivered'),
+    expected: t('tracking.expectedDelivery'),
+    overdue: t('tracking.plannedDate'),
+    term: t('tracking.deliveryTerm'),
+  })[eta.kind];
+
+const etaValue = (eta: NonNullable<OrderEta>, t: TFunction, locale: 'ru' | 'kk') => {
+  if (eta.kind !== 'term') return formatDate(eta.date, locale);
+  return eta.min === eta.max
+    ? t('tariffs.days', { n: eta.max })
+    : t('tariffs.daysRange', { min: eta.min, max: eta.max });
+};
+
 const stamp = (iso: string, locale: 'ru' | 'kk') =>
   `${formatDate(iso, locale)}, ${formatTime(iso)}`;
-
-const addDays = (iso: string, days: number) => {
-  const d = new Date(iso);
-  d.setDate(d.getDate() + days);
-  return d.toISOString();
-};
 
 function OrderView({ order, onBack }: { order: Order; onBack: () => void }) {
   const { t } = useTranslation();
@@ -157,6 +176,16 @@ function OrderView({ order, onBack }: { order: Order; onBack: () => void }) {
   const [copied, setCopied] = useState(false);
 
   const tracking = useOrderTracking(order.draft_id, !!order.tracking_number);
+  const queryClient = useQueryClient();
+  // Заказ и его история лежат под общим корнем 'orders'.
+  const refreshControl = useRefreshControl(
+    () =>
+      Promise.all([
+        queryClient.refetchQueries({ queryKey: checkoutKeys.draft(order.draft_id) }),
+        order.tracking_number ? tracking.refetch() : null,
+      ]),
+    { onBrand: true },
+  );
   const label = useShareLabel(order.draft_id);
   const prefill = useQuoteDraft((s) => s.prefill);
 
@@ -169,12 +198,13 @@ function OrderView({ order, onBack }: { order: Order; onBack: () => void }) {
     () => events?.find((e) => e.status === 'delivered')?.occurred_at ?? null,
     [events],
   );
-  const shipped = group === 'inTransit' || group === 'handover' || group === 'problem';
-  const etaDate = deliveredAt
-    ? formatDate(deliveredAt, locale)
-    : shipped
-      ? formatDate(addDays(order.created_at, order.eta_days_max_snapshot), locale)
-      : '—';
+  const eta = orderEta(order, deliveredAt);
+  const closed = isClosed(order.status);
+  // Заказ закрыт без трек-номера — «появится после передачи» про него уже неправда.
+  const awaitsNumber = !order.tracking_number && !closed && group !== 'delivered';
+  // Перевозчик посылку уже принял, а номер ещё не прислал.
+  const numberPending = group === 'inTransit' || group === 'problem';
+  const noNumberText = numberPending ? t('order.numberPending') : t('order.noTrackNumber');
   const stage = shipmentStage(phaseOf(order.status), order.status);
 
   const items = useMemo<TimelineItem[]>(() => {
@@ -256,15 +286,22 @@ function OrderView({ order, onBack }: { order: Order; onBack: () => void }) {
       overlay={<TrackingHeader collapsed={collapsed} title={title} onBack={onBack} />}
     >
       {focused ? <StatusBar style={collapsed ? 'auto' : 'light'} /> : null}
-      <ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        refreshControl={refreshControl}
+        // Короткий заказ (отменён) — белый лист всё равно до низа экрана.
+        contentContainerStyle={styles.scroll}
+      >
         <TrackingHero
           title={`${cityLabel(order.from_city_snapshot, locale)} → ${cityLabel(order.to_city_snapshot, locale)}`}
           status={title}
           subtitle={[order.tracking_number, order.carrier_name_snapshot]
             .filter(Boolean)
             .join(' · ')}
-          etaLabel={deliveredAt ? t('tracking.delivered') : t('tracking.expectedDelivery')}
-          etaValue={etaDate}
+          eta={eta && { label: etaLabel(eta, t), value: etaValue(eta, t, locale) }}
+          showRoute={!closed}
           stage={stage}
           problem={group === 'problem'}
           fromLabel={cityLabel(order.from_city_snapshot, locale)}
@@ -287,33 +324,35 @@ function OrderView({ order, onBack }: { order: Order; onBack: () => void }) {
             </Text>
             <Text style={styles.value}>{formatDate(order.created_at, locale)}</Text>
           </View>
-          <Pressable
-            disabled={!order.tracking_number}
-            onPress={() => void copy()}
-            accessibilityRole="button"
-            accessibilityLabel={
-              order.tracking_number
-                ? t('tracking.copyNumber', { number: order.tracking_number })
-                : t('order.noTrackNumber')
-            }
-            style={({ pressed }) => [
-              styles.trackRow,
-              { backgroundColor: colors.background },
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.flex}>
-              <Text variant="label" tone="muted">
-                {t('tracking.trackNumber')}
-              </Text>
-              <Text style={styles.trackValue} numberOfLines={1}>
-                {copied ? t('common.copied') : (order.tracking_number ?? t('order.noTrackNumber'))}
-              </Text>
-            </View>
-            {order.tracking_number ? (
-              <Copy color={colors.accent} size={20} strokeWidth={2.2} />
-            ) : null}
-          </Pressable>
+          {order.tracking_number || awaitsNumber ? (
+            <Pressable
+              disabled={!order.tracking_number}
+              onPress={() => void copy()}
+              accessibilityRole="button"
+              accessibilityLabel={
+                order.tracking_number
+                  ? t('tracking.copyNumber', { number: order.tracking_number })
+                  : noNumberText
+              }
+              style={({ pressed }) => [
+                styles.trackRow,
+                { backgroundColor: colors.background },
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.flex}>
+                <Text variant="label" tone="muted">
+                  {t('tracking.trackNumber')}
+                </Text>
+                <Text style={styles.trackValue} numberOfLines={order.tracking_number ? 1 : 2}>
+                  {copied ? t('common.copied') : (order.tracking_number ?? noNumberText)}
+                </Text>
+              </View>
+              {order.tracking_number ? (
+                <Copy color={colors.accent} size={20} strokeWidth={2.2} />
+              ) : null}
+            </Pressable>
+          ) : null}
 
           {needsPayment(order) ? (
             <Button
@@ -336,11 +375,17 @@ function OrderView({ order, onBack }: { order: Order; onBack: () => void }) {
             <CancellationBlock request={order.cancellation_request} />
           ) : null}
 
-          <Text variant="section" accessibilityRole="header" style={styles.sectionTitle}>
-            {t('tracking.history')}
-          </Text>
+          {order.tracking_number || awaitsNumber ? (
+            <Text variant="section" accessibilityRole="header" style={styles.sectionTitle}>
+              {t('tracking.history')}
+            </Text>
+          ) : null}
           {!order.tracking_number ? (
-            <Text tone="muted">{t('order.historyLater')}</Text>
+            awaitsNumber ? (
+              <Text tone="muted">
+                {numberPending ? t('order.historyPending') : t('order.historyLater')}
+              </Text>
+            ) : null
           ) : tracking.isPending ? (
             <SkeletonGroup label={t('common.loading')}>
               <Skeleton height={48} />
@@ -733,9 +778,10 @@ function RescheduleSheet({
 }
 
 const styles = StyleSheet.create({
+  scroll: { flexGrow: 1 },
   state: { flex: 1, paddingHorizontal: screenPadding, justifyContent: 'center' },
   skeletonSheet: { padding: screenPadding, gap: spacing.sm },
-  sheet: { marginTop: -HERO_OVERLAP, padding: 20, gap: spacing.xs },
+  sheet: { flexGrow: 1, marginTop: -HERO_OVERLAP, padding: 20, gap: spacing.xs },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 28 },
   price: { fontFamily: fonts.display, fontSize: 20, fontVariant: ['tabular-nums'] },
   value: { fontFamily: fonts.bold, fontSize: 15, fontVariant: ['tabular-nums'] },

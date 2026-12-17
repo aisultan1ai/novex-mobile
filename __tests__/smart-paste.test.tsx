@@ -68,7 +68,11 @@ describe('useSmartPaste', () => {
 
     await act(() => result.current.paste.undo());
 
-    expect(result.current.form.getValues()).toMatchObject({ street: '', house: '', apartment: '7' });
+    expect(result.current.form.getValues()).toMatchObject({
+      street: '',
+      house: '',
+      apartment: '7',
+    });
     expect(result.current.paste.result).toBeNull();
   });
 

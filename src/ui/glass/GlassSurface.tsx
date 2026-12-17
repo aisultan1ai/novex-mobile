@@ -6,7 +6,6 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import { useIsDark } from '../theme';
 import { glass, type GlassVariant } from '../tokens';
 
-import { useActiveBlurTarget, useBlurTargetScope, type BlurTargetRef } from './blurTarget';
 import { useReduceTransparency } from './useReduceTransparency';
 
 export interface GlassSurfaceProps {
@@ -17,8 +16,6 @@ export interface GlassSurfaceProps {
   bordered?: boolean;
   /** Нативное стекло реагирует на касание (кнопки): подсвечивается и «пружинит». */
   interactive?: boolean;
-  /** Явная цель размытия для Android; иначе — из окружения (экран или активная вкладка). */
-  blurTarget?: BlurTargetRef | null;
   style?: StyleProp<ViewStyle>;
   pointerEvents?: 'box-none' | 'none' | 'box-only' | 'auto';
 }
@@ -36,8 +33,10 @@ const LIQUID_GLASS = (() => {
 /**
  * Стекло (направление E). Три уровня:
  * 1. iOS 26+ — нативный GlassView (Liquid Glass): преломление, блики, реакция на касание.
- * 2. iOS до 26 и Android с BlurTargetView — BlurView с токенами glass.*.
- * 3. «Уменьшить прозрачность» или на Android нечего размывать — полупрозрачная заливка.
+ * 2. iOS до 26 — BlurView с токенами glass.*.
+ * 3. Android и «Уменьшить прозрачность» — плотная заливка. Размытие на Android требует отдельной
+ *    «цели» на каждом экране, ломается от версии к версии expo-blur и тяжело для слабых телефонов,
+ *    а плотные панели там и так норма (Material 3).
  * Скругление задаётся через style.borderRadius — overflow: 'hidden' добавляется здесь.
  */
 export function GlassSurface({
@@ -45,14 +44,11 @@ export function GlassSurface({
   variant = 'auto',
   bordered = true,
   interactive = false,
-  blurTarget,
   style,
   pointerEvents,
 }: GlassSurfaceProps) {
   const isDark = useIsDark();
   const reduceTransparency = useReduceTransparency();
-  const scope = useBlurTargetScope();
-  const activeTarget = useActiveBlurTarget((s) => s.target);
 
   const tokens = glass[variant === 'auto' ? (isDark ? 'dark' : 'light') : variant];
   const border = bordered
@@ -75,12 +71,7 @@ export function GlassSurface({
     );
   }
 
-  const androidTarget =
-    blurTarget ?? scope.target ?? (scope.insideTarget ? null : activeTarget) ?? null;
-  const canBlur =
-    !reduceTransparency && (Platform.OS !== 'android' || (androidTarget && !scope.insideTarget));
-
-  if (!canBlur) {
+  if (Platform.OS === 'android' || reduceTransparency) {
     return (
       <View
         pointerEvents={pointerEvents}
@@ -96,8 +87,6 @@ export function GlassSurface({
       pointerEvents={pointerEvents}
       tint={tokens.tint}
       intensity={tokens.intensity}
-      blurMethod={Platform.OS === 'android' ? 'dimezisBlurViewSdk31Plus' : undefined}
-      blurTarget={Platform.OS === 'android' ? (androidTarget ?? undefined) : undefined}
       style={[styles.clip, border, style]}
     >
       {/* Молочный слой поверх размытия — стекло E светлее и плотнее «голого» блюра. */}

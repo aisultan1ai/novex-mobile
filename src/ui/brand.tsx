@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { Check, Truck } from '@/ui/icons';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -12,6 +12,7 @@ import {
 import Animated, {
   Easing,
   FadeInDown,
+  cancelAnimation,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -20,8 +21,9 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { useScreenFocused } from './screenFocus';
 import { Text } from './Text';
 import { useColors } from './theme';
 import { brandGradient, fonts, onDark } from './tokens';
@@ -43,24 +45,45 @@ export interface BrandBackdropProps {
 /** Фирменный фон: радиальный градиент (светлее справа сверху) и тонкая светящаяся линия. */
 export function BrandBackdrop({ height, arcY = 220, style }: BrandBackdropProps) {
   const { width } = useWindowDimensions();
+  // Размер — явно и с key: на Android Svg с «100%» не перерисовывается, когда шапка подрастает
+  // (загрузился заказ), и белый текст оставался на белом.
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const arc = `M-20 ${arcY} C ${width * 0.23} ${arcY - 90}, ${width * 0.56} ${arcY + 40}, ${width + 30} ${arcY - 140}`;
   return (
     <View
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, height ? { bottom: undefined, height } : null, style]}
+      onLayout={(e) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        if (size?.width !== w || size.height !== h) setSize({ width: w, height: h });
+      }}
+      style={[
+        StyleSheet.absoluteFill,
+        styles.backdrop,
+        height ? { bottom: undefined, height } : null,
+        style,
+      ]}
     >
-      <Svg width="100%" height="100%">
+      <Svg
+        key={size ? `${size.width}x${size.height}` : 'auto'}
+        width={size?.width ?? '100%'}
+        height={size?.height ?? '100%'}
+      >
         <Defs>
           <RadialGradient id="brand" cx="85%" cy="0%" rx="120%" ry="70%" fx="85%" fy="0%">
             <Stop offset="0" stopColor={brandGradient.light} />
             <Stop offset="0.5" stopColor={brandGradient.mid} />
             <Stop offset="1" stopColor={brandGradient.deep} />
           </RadialGradient>
+          {/* Слева, где текст, линия невидима и проявляется к правому краю. */}
+          <LinearGradient id="arc" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={width} y2="0">
+            <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity={0} />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={1} />
+          </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill="url(#brand)" />
         {/* Свечение — широкая полупрозрачная линия под тонкой. */}
-        <Path d={arc} fill="none" stroke="#FFFFFF" strokeOpacity={0.12} strokeWidth={8} />
-        <Path d={arc} fill="none" stroke="#FFFFFF" strokeOpacity={0.55} strokeWidth={1.5} />
+        <Path d={arc} fill="none" stroke="url(#arc)" strokeOpacity={0.12} strokeWidth={8} />
+        <Path d={arc} fill="none" stroke="url(#arc)" strokeOpacity={0.55} strokeWidth={1.5} />
       </Svg>
     </View>
   );
@@ -134,19 +157,28 @@ export function BrandPanel({ children, style }: BrandPanelProps) {
   );
 }
 
-/** Пульсирующее кольцо — «живая» текущая точка на маршруте и в истории доставки. */
+/** Сколько раз пульсирует кольцо после открытия экрана: дольше — только лишний расход батареи. */
+const PULSES = 6;
+
+/**
+ * Пульсирующее кольцо — «живая» текущая точка на маршруте и в истории доставки.
+ * Работает только на открытом экране и затихает через несколько секунд.
+ */
 export function Pulse({ size, color }: { size: number; color: string }) {
   const reduceMotion = useReducedMotion();
+  const focused = useScreenFocused();
   const t = useSharedValue(0);
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !focused) return;
+    t.set(0);
     t.set(
       withRepeat(
         withTiming(1, { duration: 2000, easing: Easing.bezier(0.25, 0.46, 0.45, 0.94) }),
-        -1,
+        PULSES,
       ),
     );
-  }, [reduceMotion, t]);
+    return () => cancelAnimation(t);
+  }, [reduceMotion, focused, t]);
   const style = useAnimatedStyle(() => ({
     opacity: 0.55 * (1 - t.get()),
     transform: [{ scale: 0.9 + t.get() * 1.4 }],
@@ -264,7 +296,7 @@ export function RouteProgress({
         {labels.map((l, i) => (
           <Text
             key={i}
-            numberOfLines={1}
+            numberOfLines={2}
             style={[
               styles.label,
               { color: onLight ? colors.textMuted : onDark.textSecondary },
@@ -281,6 +313,7 @@ export function RouteProgress({
 }
 
 const styles = StyleSheet.create({
+  backdrop: { backgroundColor: brandGradient.deep, overflow: 'hidden' },
   glassButton: {
     width: 44,
     height: 44,
@@ -309,7 +342,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.18)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.35)',
-    maxWidth: '45%',
+    maxWidth: '100%',
   },
   pillText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: '#FFFFFF' },
   panel: {
@@ -346,6 +379,6 @@ const styles = StyleSheet.create({
   },
   labels: { flexDirection: 'row', marginTop: 8, gap: 8 },
   label: { flex: 1, fontFamily: fonts.bold, fontSize: 12 },
-  center: { textAlign: 'center' },
+  center: { flex: 1.7, textAlign: 'center' },
   right: { textAlign: 'right' },
 });

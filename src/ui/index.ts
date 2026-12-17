@@ -26,6 +26,8 @@ export { Skeleton, SkeletonGroup } from './Skeleton';
 export { StateView, type StateViewProps } from './StateView';
 export { SwipeToConfirm, type SwipeToConfirmProps } from './SwipeToConfirm';
 export { Text, type TextProps } from './Text';
+export { useScreenFocused } from './screenFocus';
+export { useRefreshControl } from './useRefreshControl';
 export { FieldSurface, TextField, type TextFieldProps } from './TextField';
 export { useColors, useIsDark } from './theme';
 export * from './tokens';

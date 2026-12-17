@@ -35,6 +35,7 @@ import {
   screenPadding,
   spacing,
   useColors,
+  useRefreshControl,
 } from '@/ui';
 
 import {
@@ -60,10 +61,13 @@ export function BatchesScreen() {
   const locale = useLocale();
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
   const batches = useBatches();
+  const refreshControl = useRefreshControl(batches.refetch);
   if (!signedIn) return <Redirect href="/sign-in" />;
 
   return (
     <SubScreen
+      withTabBar={false}
+      refreshControl={refreshControl}
       title={t('batches.title')}
       subtitle={t('batches.intro')}
       footer={
@@ -117,7 +121,7 @@ export function BatchScreen() {
 
   if (!batch.data) {
     return (
-      <SubScreen title={t('batches.title')}>
+      <SubScreen withTabBar={false} title={t('batches.title')}>
         {batch.isError ? (
           <StateView kind="error" error={batch.error} onRetry={() => void batch.refetch()} />
         ) : (
@@ -138,9 +142,12 @@ function BatchView({ batch }: { batch: Batch }) {
   const colors = useColors();
   const locale = useLocale();
   const due = batchNeedsPayment(batch);
+  const refreshControl = useRefreshControl(useBatch(batch.id).refetch);
 
   return (
     <SubScreen
+      withTabBar={false}
+      refreshControl={refreshControl}
       title={t('batches.batchTitle', { id: batch.id })}
       subtitle={t('batches.summary', {
         from: cityLabel(batch.from_city, locale) || batch.from_city,

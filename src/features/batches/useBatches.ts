@@ -4,6 +4,7 @@ import { api, unwrap } from '@/api';
 import type { components } from '@/api/schema';
 import type { BankDetails, ProofFile } from '@/features/checkout/useCheckout';
 import { orderKeys } from '@/features/orders/useOrders';
+import { filePart } from '@/lib/uploadFile';
 import { useSessionStore } from '@/store/session';
 
 export type Batch = components['schemas']['BatchResponse'];
@@ -112,8 +113,7 @@ export function useUploadBatchProof(id: number) {
   return useMutation({
     mutationFn: (file: ProofFile) => {
       const form = new FormData();
-      // React Native отправляет файл по uri; тип в DOM-описании FormData этого не знает.
-      form.append('file', { uri: file.uri, name: file.name, type: file.mimeType } as never);
+      form.append('file', filePart({ uri: file.uri, name: file.name, type: file.mimeType }));
       return unwrap(
         api.POST('/api/v1/batches/{batch_id}/upload-proof', {
           params: { path: { batch_id: id } },

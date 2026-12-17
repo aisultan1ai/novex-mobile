@@ -2,16 +2,33 @@ import { StatusBar } from 'expo-status-bar';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useIsFocused } from 'expo-router';
 import { FileText, History, Package } from '@/ui/icons';
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { useController, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type RefreshControlProps,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HomeHero } from '@/features/home/HomeHero';
+import { useOrders } from '@/features/orders/useOrders';
 import { useLocale } from '@/i18n/useLocale';
 import { cityLabel } from '@/lib/cities';
 import { fieldError, onInvalidForm } from '@/lib/forms';
 import { haptics } from '@/lib/haptics';
+import { useSessionStore } from '@/store/session';
 import {
   Button,
   Chip,
@@ -24,6 +41,7 @@ import {
   sizes,
   spacing,
   useColors,
+  useRefreshControl,
   useScreenInsets,
 } from '@/ui';
 
@@ -68,6 +86,12 @@ export function QuoteScreen() {
   const recentRoutes = useRecentRoutes((s) => s.routes);
   const rememberRoute = useRecentRoutes((s) => s.remember);
   const calc = useCalculateQuote();
+  const signedIn = useSessionStore((s) => s.status === 'signedIn');
+  const orders = useOrders();
+  const refreshControl = useRefreshControl(orders.refetch, { onBrand: true });
+  const [heroHeight, setHeroHeight] = useState(0);
+  /** Увеличивается, когда нужно прокрутить к городам. */
+  const [showRoute, setShowRoute] = useState(0);
   const [customDims, setCustomDims] = useState(false);
   const [measureOpen, setMeasureOpen] = useState(false);
 
@@ -99,19 +123,28 @@ export function QuoteScreen() {
   const preset = customDims ? null : matchPreset({ widthCm, heightCm, depthCm });
   const isParcel = shipmentType === 'parcel';
 
-  const submit = form.handleSubmit(async (values) => {
-    save(values);
-    rememberRoute({ from: values.fromCity, to: values.toCity });
-    try {
-      const data = await calc.mutateAsync(toQuoteRequest(values));
-      router.push({
-        pathname: '/quote/[id]',
-        params: { id: String(data.quote_session_id), token: data.public_token ?? '' },
-      });
-    } catch {
-      haptics.error();
-    }
-  }, onInvalidForm);
+  const submit = form.handleSubmit(
+    async (values) => {
+      save(values);
+      rememberRoute({ from: values.fromCity, to: values.toCity });
+      try {
+        const data = await calc.mutateAsync(toQuoteRequest(values));
+        router.push({
+          pathname: '/quote/[id]',
+          params: { id: String(data.quote_session_id), token: data.public_token ?? '' },
+        });
+      } catch {
+        haptics.error();
+      }
+    },
+    (errors) => {
+      onInvalidForm();
+      // Города — в начале формы: если клиент уже прокрутил вниз, покажем, что не заполнено.
+      if (errors.fromCity || errors.toCity) {
+        setShowRoute((n) => n + 1);
+      }
+    },
+  );
 
   // До первой отправки не ругаемся на поля, которые клиент ещё заполняет.
   const changeOpts = () => ({ shouldDirty: true, shouldValidate: formState.isSubmitted });
@@ -132,7 +165,16 @@ export function QuoteScreen() {
       padded={false}
       edges={[]}
       footer={
-        <View style={styles.footer}>
+        // Android: таб-бар во всю ширину, и без подложки из-под краёв кнопки торчат карточки формы.
+        // iOS: кнопка парит над формой, как и стеклянная капсула таб-бара под ней.
+        <View
+          style={[
+            styles.footer,
+            Platform.OS === 'android' && { backgroundColor: colors.background },
+          ]}
+        >
+          {/* Над кнопкой, а не в конце формы: там ошибку не видно без прокрутки. */}
+          <RequestError error={calc.error} />
           <Button
             title={calc.isPending ? t('quote.calculating') : t('quote.calculate')}
             loading={calc.isPending}
@@ -141,8 +183,12 @@ export function QuoteScreen() {
         </View>
       }
     >
-      <HomeScroll>
-        <HomeHero />
+      <HomeScroll
+        showRoute={showRoute}
+        refreshControl={signedIn ? refreshControl : undefined}
+        heroHeight={heroHeight}
+      >
+        <HomeHero onHeight={setHeroHeight} />
 
         <View style={styles.sheet}>
           <Text variant="title" style={styles.sheetTitle} accessibilityRole="header">
@@ -256,8 +302,6 @@ export function QuoteScreen() {
           ) : null}
 
           <ParcelFields form={form} showDims={isParcel && preset === null} />
-
-          <RequestError error={calc.error} />
         </View>
       </HomeScroll>
 
@@ -275,26 +319,63 @@ export function QuoteScreen() {
 }
 
 /** Прокрутка с отступом снизу под кнопку и таб-бар. */
-function HomeScroll({ children }: { children: ReactNode }) {
+function HomeScroll({
+  children,
+  heroHeight,
+  refreshControl,
+  showRoute,
+}: {
+  children: ReactNode;
+  showRoute: number;
+  /** Высота синей шапки: с карточкой посылки она вдвое выше, чем без неё. */
+  heroHeight: number;
+  refreshControl?: ReactElement<RefreshControlProps>;
+}) {
   const insets = useScreenInsets();
+  const safe = useSafeAreaInsets();
+  const colors = useColors();
+  const [scrolled, setScrolled] = useState(false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (showRoute === 0) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, heroHeight - safe.top), animated: true });
+    // Только по запросу: смена высоты шапки сама прокручивать не должна.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showRoute]);
   const focused = useIsFocused();
   // Пока синяя шапка под статус-баром — значки светлые; прокрутили ниже — системные.
   const [overHero, setOverHero] = useState(true);
   return (
-    <ScrollView
-      onScroll={(e) => {
-        const next = e.nativeEvent.contentOffset.y < 160;
-        if (next !== overHero) setOverHero(next);
-      }}
-      scrollEventThrottle={32}
-      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.md }}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      showsVerticalScrollIndicator={false}
-    >
-      {focused ? <StatusBar style={overHero ? 'light' : 'auto'} /> : null}
-      {children}
-    </ScrollView>
+    <>
+      <ScrollView
+        ref={scrollRef}
+        refreshControl={refreshControl}
+        onScroll={(e) => {
+          const { y } = e.nativeEvent.contentOffset;
+          const next = y < heroHeight - safe.top;
+          if (next !== overHero) setOverHero(next);
+          if (y > 4 !== scrolled) setScrolled(y > 4);
+        }}
+        scrollEventThrottle={32}
+        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.md }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        showsVerticalScrollIndicator={false}
+      >
+        {focused ? <StatusBar style={overHero ? 'light' : 'auto'} /> : null}
+        {children}
+      </ScrollView>
+      {/* Подложка под часы: без неё прокрученный текст налезает на статус-бар. */}
+      {scrolled ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.statusBar,
+            { height: safe.top, backgroundColor: overHero ? colors.brand : colors.background },
+          ]}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -316,6 +397,12 @@ const styles = StyleSheet.create({
     minHeight: sizes.hitTarget - 16,
     justifyContent: 'center',
   },
-  footer: { paddingHorizontal: screenPadding, paddingBottom: spacing.xs },
+  footer: {
+    gap: spacing.xs,
+    paddingHorizontal: screenPadding,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xs,
+  },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
   flex: { flex: 1 },
 });

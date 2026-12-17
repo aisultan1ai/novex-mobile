@@ -40,8 +40,15 @@ export class ApiError extends Error {
     return this.kind === 'network' || this.kind === 'server';
   }
 
-  static network() {
-    return new ApiError('network', null);
+  /**
+   * Запрос не дошёл до сервера. `cause` — исходная ошибка: в разработке печатаем её, чтобы сбой в коде
+   * (например, неподдерживаемое тело запроса) не выглядел как «нет сети».
+   */
+  static network(cause?: unknown) {
+    if (__DEV__ && cause) console.warn('Запрос не отправлен:', cause);
+    const error = new ApiError('network', null);
+    error.cause = cause;
+    return error;
   }
 
   /** `body` — уже разобранное тело ответа (openapi-fetch отдаёт его в `error`). */

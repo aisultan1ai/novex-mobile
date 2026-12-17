@@ -197,14 +197,14 @@ export const glass = {
   light: {
     tint: 'light',
     intensity: 60,
-    fallback: 'rgba(255,255,255,0.92)',
+    fallback: 'rgba(255,255,255,0.98)',
     overlay: 'rgba(255,255,255,0.55)',
     border: 'rgba(11,11,20,0.06)',
   },
   dark: {
     tint: 'dark',
     intensity: 60,
-    fallback: 'rgba(40,42,50,0.94)',
+    fallback: 'rgba(40,42,50,0.98)',
     overlay: 'rgba(40,42,50,0.55)',
     border: 'rgba(255,255,255,0.14)',
   },

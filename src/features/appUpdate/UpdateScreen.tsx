@@ -47,7 +47,7 @@ export function UpdateScreen({ storeUrl }: { storeUrl: string | null }) {
       }
     >
       <StatusBar style="light" />
-      <BrandBackdrop arcY={210} />
+      <BrandBackdrop arcY={130} />
       <View style={[styles.top, { paddingTop: safe.top + spacing.sm }]}>
         <Wordmark size={20} onDark />
       </View>

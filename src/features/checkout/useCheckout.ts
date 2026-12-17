@@ -4,6 +4,7 @@ import { api, unwrap } from '@/api';
 import type { components } from '@/api/schema';
 import { orderKeys } from '@/features/orders/useOrders';
 import type { ProofFile } from '@/lib/proofImage';
+import { filePart } from '@/lib/uploadFile';
 
 export type OrderDraft = components['schemas']['OrderDraftResponse'];
 export type ShipmentDetails = components['schemas']['UpdateShipmentDetailsRequest'];
@@ -118,8 +119,7 @@ export function useUploadProof(draftId: number) {
     mutationFn: ({ paymentId, file }: { paymentId: number; file: ProofFile }) => {
       const form = new FormData();
       form.append('payment_id', String(paymentId));
-      // React Native отправляет файл по uri; тип в DOM-описании FormData этого не знает.
-      form.append('file', { uri: file.uri, name: file.name, type: file.mimeType } as never);
+      form.append('file', filePart({ uri: file.uri, name: file.name, type: file.mimeType }));
       return unwrap(
         api.POST('/api/v1/payments/orders/{draft_id}/upload-proof', {
           params: { path: { draft_id: draftId } },

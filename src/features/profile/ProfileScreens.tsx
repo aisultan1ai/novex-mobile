@@ -335,7 +335,7 @@ export function ContractScreen() {
       ) : !contract?.number ? (
         <StateView
           kind="empty"
-          title={t('profile.noContract')}
+          title={t('profile.noContractTitle')}
           text={t('profile.noContractText')}
         />
       ) : (

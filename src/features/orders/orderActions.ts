@@ -2,6 +2,7 @@ import type { Href } from 'expo-router';
 
 import { isCse } from '@/features/checkout/checkoutForm';
 import { defaultQuoteForm, type QuoteFormValues } from '@/features/quote/quoteForm';
+import { parseApiDate } from '@/lib/format';
 import { describeStatus } from '@/lib/orderStatus';
 
 import type { Order } from './useOrders';
@@ -49,6 +50,41 @@ export function hasLabel(order: Order): boolean {
   if (!order.tracking_number) return false;
   const { group } = describeStatus(order.status);
   return group !== 'cancelled' && group !== 'preparing' && group !== 'awaitingPayment';
+}
+
+/** Отменён или возвращается: до получателя посылка не едет. */
+export const isClosed = (status: string) => {
+  const { group } = describeStatus(status);
+  return group === 'cancelled' || group === 'return';
+};
+
+/**
+ * Что сказать о сроке в шапке заказа:
+ *   delivered — доставлен (дата известна); expected — едет, дата впереди; overdue — плановая дата прошла;
+ *   term — ещё не передан перевозчику, известен только срок в днях; null — говорить нечего.
+ */
+export type OrderEta =
+  | { kind: 'delivered' | 'expected' | 'overdue'; date: Date }
+  | { kind: 'term'; min: number; max: number }
+  | null;
+
+export function orderEta(
+  order: Pick<Order, 'status' | 'created_at' | 'eta_days_min_snapshot' | 'eta_days_max_snapshot'>,
+  deliveredAt: string | null,
+  now: Date = new Date(),
+): OrderEta {
+  if (isClosed(order.status)) return null;
+  if (deliveredAt) return { kind: 'delivered', date: parseApiDate(deliveredAt) };
+  const { group } = describeStatus(order.status);
+  if (group === 'delivered') return null;
+  if (group === 'inTransit' || group === 'handover' || group === 'problem') {
+    const date = parseApiDate(order.created_at);
+    date.setDate(date.getDate() + order.eta_days_max_snapshot);
+    const endOfDay = new Date(date);
+    endOfDay.setHours(23, 59, 59, 999);
+    return { kind: endOfDay < now ? 'overdue' : 'expected', date };
+  }
+  return { kind: 'term', min: order.eta_days_min_snapshot, max: order.eta_days_max_snapshot };
 }
 
 export const canReview = (order: Order) => order.status === 'delivered';

@@ -20,6 +20,7 @@ import {
   type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type RefreshControlProps,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -53,6 +54,7 @@ import {
   spacing,
   useCollapsingTitle,
   useColors,
+  useRefreshControl,
   useScreenInsets,
 } from '@/ui';
 
@@ -129,6 +131,7 @@ export function OrdersScreen() {
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
   const orders = useOrders();
   const online = useIsOnline();
+  const refreshControl = useRefreshControl(orders.refetch, { onBrand: true });
   const safe = useSafeAreaInsets();
   const header = useCollapsingTitle(t('tabs.orders'), 90, safe.top);
   const focused = useIsFocused();
@@ -315,19 +318,20 @@ export function OrdersScreen() {
   }
 
   return (
-    <Screen withTabBar edges={[]} overlay={header.overlay}>
+    <Screen withTabBar padded={false} edges={[]} overlay={header.overlay}>
       {focused ? <StatusBar style={header.collapsed ? 'auto' : 'light'} /> : null}
       <OrdersList
         items={items}
         renderItem={renderItem}
         onScroll={header.onScroll}
+        refreshControl={signedIn ? refreshControl : undefined}
         onEndReached={loadMore}
         footer={footer}
         header={
           <View style={styles.header}>
             <View style={[styles.brand, { paddingTop: safe.top + spacing.sm }]}>
               <View style={[styles.overscroll, { backgroundColor: colors.brand }]} />
-              <BrandBackdrop arcY={search ? 150 : 110} style={styles.brandBg} />
+              <BrandBackdrop arcY={130} style={styles.brandBg} />
               <Text style={styles.brandTitle} accessibilityRole="header">
                 {t('tabs.orders')}
               </Text>
@@ -458,7 +462,7 @@ function EmptyOrders({
   const insets = useScreenInsets();
   return (
     <View style={styles.empty}>
-      <BrandBackdrop arcY={170} />
+      <BrandBackdrop arcY={150} />
       <View style={[styles.emptyTop, { paddingTop: safe.top + spacing.sm }]}>
         <Text style={styles.brandTitle} accessibilityRole="header">
           {t('tabs.orders')}
@@ -504,6 +508,7 @@ function OrdersList({
   footer,
   onScroll,
   onEndReached,
+  refreshControl,
 }: {
   items: OrderListItem[];
   renderItem: ListRenderItem<OrderListItem>;
@@ -511,6 +516,7 @@ function OrdersList({
   footer: ReactElement | null;
   onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onEndReached: () => void;
+  refreshControl?: ReactElement<RefreshControlProps>;
 }) {
   const insets = useScreenInsets();
   return (
@@ -526,8 +532,13 @@ function OrdersList({
       onEndReached={onEndReached}
       onEndReachedThreshold={0.5}
       onScroll={onScroll}
+      // Свой RefreshControl: у FlashList из коробки нет белого индикатора для синей шапки.
+      overrideProps={refreshControl ? { refreshControl } : undefined}
       scrollEventThrottle={16}
-      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.md }}
+      contentContainerStyle={{
+        paddingHorizontal: screenPadding,
+        paddingBottom: insets.bottom + spacing.md,
+      }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}

@@ -1,4 +1,5 @@
 import type { components } from '@/api/schema';
+import { parseApiDate } from '@/lib/format';
 import { describeStatus, type StatusGroup, type StatusTone } from '@/lib/orderStatus';
 
 export type PublicTracking = components['schemas']['PublicTrackingResponse'];
@@ -58,7 +59,7 @@ export function phaseOf(status: string): LivePhase {
 }
 
 const addDays = (iso: string, days: number) => {
-  const d = new Date(iso);
+  const d = parseApiDate(iso);
   d.setDate(d.getDate() + days);
   return d.toISOString();
 };

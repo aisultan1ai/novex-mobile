@@ -73,9 +73,10 @@ const styles = StyleSheet.create({
     borderRadius: (HEIGHT - PAD * 2) / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
   },
-  label: { fontFamily: fonts.semibold, fontSize: 14 },
+  // 13 pt — чтобы казахское «Бас тартылғандар» помещалось целиком.
+  label: { fontFamily: fonts.semibold, fontSize: 13 },
   labelSelected: { fontFamily: fonts.bold },
   pressed: { opacity: 0.6 },
 });

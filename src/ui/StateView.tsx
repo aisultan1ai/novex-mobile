@@ -84,7 +84,8 @@ export function StateView(props: StateViewProps) {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
+  // Не flex: 1 — внутри прокрутки высота не задана, и блок схлопнулся бы до нуля.
+  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   title: { marginTop: spacing.md, textAlign: 'center' },
   text: { marginTop: spacing.xs, textAlign: 'center' },
   retry: { marginTop: spacing.lg, alignSelf: 'stretch' },

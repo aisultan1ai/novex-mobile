@@ -29,6 +29,7 @@ import {
   radii,
   screenPadding,
   spacing,
+  useRefreshControl,
 } from '@/ui';
 
 import { SubScreen } from './SubScreen';
@@ -53,6 +54,7 @@ export function AddressBookScreen() {
   const router = useRouter();
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
   const book = useAddressBook(signedIn);
+  const refreshControl = useRefreshControl(book.refetch);
   const remove = useDeleteAddress();
   const [selected, setSelected] = useState<AddressEntry | null>(null);
   if (!signedIn) return <Redirect href="/sign-in" />;
@@ -71,6 +73,7 @@ export function AddressBookScreen() {
   return (
     <SubScreen
       title={t('profile.addressBook')}
+      refreshControl={refreshControl}
       footer={
         <View style={styles.footer}>
           <Button
@@ -87,7 +90,7 @@ export function AddressBookScreen() {
           <Skeleton height={64} radius={radii.tile} />
           <Skeleton height={64} radius={radii.tile} />
         </SkeletonGroup>
-      ) : book.isError ? (
+      ) : !book.data ? (
         <StateView kind="error" error={book.error} onRetry={() => void book.refetch()} />
       ) : book.data.length === 0 ? (
         <StateView

@@ -1,4 +1,5 @@
 import { useNavigation, useRoute, useRouter, useIsFocused } from 'expo-router';
+import { useNavigationState } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft, Eye, EyeOff, X, Lock } from '@/ui/icons';
 import { forwardRef, useCallback, useState, type ComponentRef, type ReactNode } from 'react';
@@ -43,7 +44,7 @@ export function AuthScreen({ children, footer }: { children: ReactNode; footer?:
       background={colors.brand}
     >
       {focused ? <StatusBar style="light" /> : null}
-      <BrandBackdrop arcY={210} />
+      <BrandBackdrop arcY={130} />
       {children}
     </Screen>
   );
@@ -81,10 +82,7 @@ export function AuthTopBar() {
   const close = useCloseAuth();
   // Положение экрана в стеке окна не меняется, пока экран открыт.
   const routeKey = useRoute().key;
-  const position =
-    useNavigation()
-      .getState()
-      ?.routes.findIndex((r) => r.key === routeKey) ?? 0;
+  const position = useNavigationState((s) => s.routes.findIndex((r) => r.key === routeKey));
   const nested = position > 0;
 
   return (

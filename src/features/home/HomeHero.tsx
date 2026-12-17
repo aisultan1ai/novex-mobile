@@ -43,7 +43,7 @@ const ROUND = 44;
  * и аватар; активная посылка — стеклянная карточка с крупным сроком и живым маршрутом
  * (линия дорастает, грузовик пульсирует); ниже пилюли «Отследить», «Сканер», «Партия».
  */
-export function HomeHero() {
+export function HomeHero({ onHeight }: { onHeight?: (height: number) => void }) {
   const { t } = useTranslation();
   const router = useRouter();
   const colors = useColors();
@@ -87,12 +87,20 @@ export function HomeHero() {
   };
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + spacing.xs }]}>
+    <View
+      style={[styles.root, { paddingTop: insets.top + spacing.xs }]}
+      onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}
+    >
       {/* Синий над краем при оттягивании вниз — без серой щели над шапкой. */}
       <View style={[styles.overscroll, { backgroundColor: colors.brand }]} />
-      <BrandBackdrop arcY={shipment ? 300 : 175} style={styles.backdrop} />
+      <BrandBackdrop arcY={150} style={styles.backdrop} />
       <View style={styles.header}>
-        <View style={styles.greetingBox} accessible accessibilityRole="header">
+        <View
+          style={styles.greetingBox}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={[t(`home.${partOfDay()}`), name].filter(Boolean).join(', ')}
+        >
           <Text style={name ? styles.hello : styles.name} numberOfLines={1}>
             {t(`home.${partOfDay()}`)}
             {name ? ',' : ''}
@@ -196,6 +204,15 @@ function ShipmentCard({
   const { group } = describeStatus(shipment.status);
   const problem = shipment.phase === 'problem';
   const awaiting = group === 'awaitingPayment' || group === 'preparing';
+  // Пока посылка не у перевозчика, крупно — что сделать дальше, а не название этапа.
+  const nextStep =
+    group === 'awaitingPayment'
+      ? t('home.needPay')
+      : group === 'preparing'
+        ? t('home.needFinish')
+        : group === 'paymentReview'
+          ? t('home.paymentReview')
+          : null;
   const stages = [t('home.stage1'), t('home.stage2'), t('home.stage3'), t('home.stage4')];
   const number = shipment.trackingNumber;
 
@@ -215,14 +232,16 @@ function ShipmentCard({
           <Text style={styles.route} numberOfLines={1}>
             {from} → {to}
           </Text>
-          <BrandPill>{statusText(t, shipment.status)}</BrandPill>
         </View>
-        <Text style={styles.number} numberOfLines={1}>
-          {[number, shipment.carrierName].filter(Boolean).join(' · ')}
-        </Text>
+        <View style={styles.statusRow}>
+          <BrandPill>{statusText(t, shipment.status)}</BrandPill>
+          <Text style={styles.number} numberOfLines={1}>
+            {[number, shipment.carrierName].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
         <View style={styles.etaRow}>
-          <Text style={styles.eta} numberOfLines={1}>
-            {eta ?? stages[stage - 1]}
+          <Text style={styles.eta} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {eta ?? nextStep ?? stages[stage - 1]}
           </Text>
           {eta ? (
             <Text style={styles.etaLabel} numberOfLines={1}>
@@ -316,8 +335,9 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     color: onDark.text,
   },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
   number: {
-    marginTop: 3,
+    flex: 1,
     fontFamily: fonts.semibold,
     fontSize: 13,
     fontVariant: ['tabular-nums'],

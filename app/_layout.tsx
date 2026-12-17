@@ -29,6 +29,7 @@ import { createQueryClient } from '@/lib/queryClient';
 import { bindPersistenceToSession, listenToAppFocus, listenToNetwork } from '@/lib/queryPersist';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { useSessionStore } from '@/store/session';
+import { useSettingsHydrated } from '@/store/settings';
 import { useColors, useIsDark } from '@/ui';
 
 initSentry();
@@ -63,7 +64,17 @@ function RootLayout() {
   }, [colors.background]);
 
   // Шрифт не загрузился — показываем приложение на системном, а не висим на сплэше.
-  const ready = fontsLoaded || !!fontError;
+  // Настройки (онбординг, блокировка Face ID) и сессию ждём под сплэшем: без них на мгновение
+  // мелькает главная — в том числе заказы, которые должны быть закрыты Face ID.
+  const settingsReady = useSettingsHydrated();
+  const sessionReady = useSessionStore((s) => s.status !== 'unknown');
+  const [waitedEnough, setWaitedEnough] = useState(false);
+  useEffect(() => {
+    // Хранилище не ответило — открываем приложение, а не висим на сплэше.
+    const timer = setTimeout(() => setWaitedEnough(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+  const ready = (fontsLoaded || !!fontError) && ((settingsReady && sessionReady) || waitedEnough);
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
@@ -94,6 +105,7 @@ function RootLayout() {
                 <Stack.Screen name="quote/[id]" />
                 {/* Шаги оформления листаются кнопкой «назад» в шапке — свайп закрыл бы всё оформление. */}
                 <Stack.Screen name="checkout/[draftId]" options={{ gestureEnabled: false }} />
+                <Stack.Screen name="batches/new" options={{ gestureEnabled: false }} />
                 <Stack.Screen name="payment/[draftId]" />
                 {/* После оплаты назад в оформление не вернуться. */}
                 <Stack.Screen name="order-placed" options={{ gestureEnabled: false }} />

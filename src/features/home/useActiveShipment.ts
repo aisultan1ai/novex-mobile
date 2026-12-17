@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { orderFilter, useOrders } from '@/features/orders/useOrders';
 import { phaseOf, type LivePhase } from '@/features/tracking/liveState';
 import { useTrackedShipments } from '@/features/tracking/trackedShipments';
+import { parseApiDate } from '@/lib/format';
 import { describeStatus } from '@/lib/orderStatus';
 
 export interface ActiveShipment {
@@ -22,7 +23,7 @@ export interface ActiveShipment {
 }
 
 const addDays = (iso: string, days: number) => {
-  const d = new Date(iso);
+  const d = parseApiDate(iso);
   d.setDate(d.getDate() + days);
   return d.toISOString();
 };
@@ -31,7 +32,7 @@ const addDays = (iso: string, days: number) => {
 export const STALE_DRAFT_MS = 24 * 60 * 60 * 1000;
 
 const isStaleDraft = (o: { status: string; created_at: string }, now: number) =>
-  o.status === 'draft' && now - new Date(o.created_at).getTime() > STALE_DRAFT_MS;
+  o.status === 'draft' && now - parseApiDate(o.created_at).getTime() > STALE_DRAFT_MS;
 
 /** Заказ ещё не передан перевозчику — плановой даты доставки у него нет. */
 const notShipped = (status: string) => {

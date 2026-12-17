@@ -85,7 +85,7 @@ export function PaymentScreen() {
   if (!signedIn) return <Redirect href="/sign-in" />;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/orders'));
 
-  if (draft.isPending || draft.isError) {
+  if (!draft.data) {
     return (
       <BrandFormScreen title={t('payment.title')} onBack={back} scroll={false}>
         {draft.isPending ? (

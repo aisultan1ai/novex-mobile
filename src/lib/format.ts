@@ -49,8 +49,18 @@ const MONTHS: Record<Locale, string[]> = {
   ],
 };
 
+const NAIVE_DATE_TIME = /^\d{4}-\d{2}-\d{2}T[\d:.]+$/;
+
+/**
+ * Дата из API. Бэкенд отдаёт время в UTC, но без «Z» («2026-12-08T11:22:02»): JS считает такую строку
+ * местным временем, и в Казахстане всё сдвигалось на 5 часов назад. Сайт дописывает «Z» так же.
+ */
+export function parseApiDate(value: string): Date {
+  return new Date(NAIVE_DATE_TIME.test(value) ? `${value}Z` : value);
+}
+
 function toDate(value: Date | string): Date {
-  return value instanceof Date ? value : new Date(value);
+  return value instanceof Date ? value : parseApiDate(value);
 }
 
 /** `29 октября`; год добавляется, только если он не текущий: `29 октября 2025`. */
@@ -127,6 +137,9 @@ export function formatPhone(raw: string): string {
 export function isValidTaxId(value: string): boolean {
   return /^\d{12}$/.test(value);
 }
+
+/** «саусақ ізі қосу» → «Саусақ ізі қосу»: фраза начинается с подставленного слова. */
+export const upperFirst = (text: string) => text.charAt(0).toLocaleUpperCase('ru') + text.slice(1);
 
 export type PartOfDay = 'morning' | 'day' | 'evening' | 'night';
 

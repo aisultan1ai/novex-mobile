@@ -48,6 +48,7 @@ import {
   sizes,
   spacing,
   useColors,
+  useRefreshControl,
   useIsDark,
   type TimelineItem,
 } from '@/ui';
@@ -78,6 +79,7 @@ export function TrackingScreen() {
   const params = useLocalSearchParams<{ number: string }>();
   const number = normalizeTrackingNumber(params.number ?? '');
   const { query, state, events, isStale } = usePublicTracking(number);
+  const refreshControl = useRefreshControl(query.refetch, { onBrand: true });
   const [collapsed, setCollapsed] = useState(false);
   const focused = useIsFocused();
   const locale = useLocale();
@@ -107,7 +109,12 @@ export function TrackingScreen() {
       padded={false}
       edges={[]}
       overlay={
-        <TrackingHeader collapsed={collapsed && !!state} title={headerTitle} onBack={close} />
+        <TrackingHeader
+          collapsed={collapsed && !!state}
+          onLight={!state}
+          title={headerTitle}
+          onBack={close}
+        />
       }
     >
       {focused ? <StatusBar style={collapsed || !state ? 'auto' : 'light'} /> : null}
@@ -116,6 +123,8 @@ export function TrackingScreen() {
           onScroll={onScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
+          refreshControl={refreshControl}
+          contentContainerStyle={styles.scroll}
         >
           <StateHero state={state} />
           <TrackingSheet number={number} state={state} events={events} isStale={isStale} />
@@ -242,7 +251,8 @@ function StateHero({ state }: { state: ShipmentLiveState }) {
     ? formatDate(state.deliveredAt, locale)
     : state.etaFrom && state.etaTo
       ? range(state.etaFrom, state.etaTo, locale)
-      : '—';
+      : null;
+  const closed = state.phase === 'closed';
   return (
     <TrackingHero
       title={`${cityLabel(state.fromCity, locale)} → ${cityLabel(state.toCity, locale)}`}
@@ -252,8 +262,15 @@ function StateHero({ state }: { state: ShipmentLiveState }) {
           : t(`statusGroup.${state.group}`)
       }
       subtitle={[state.trackingNumber, state.carrierName].filter(Boolean).join(' · ')}
-      etaLabel={state.deliveredAt ? t('tracking.delivered') : t('tracking.expectedDelivery')}
-      etaValue={eta}
+      eta={
+        eta && !closed
+          ? {
+              label: state.deliveredAt ? t('tracking.delivered') : t('tracking.expectedDelivery'),
+              value: eta,
+            }
+          : null
+      }
+      showRoute={!closed}
       stage={stage}
       problem={state.phase === 'problem'}
       fromLabel={cityLabel(state.fromCity, locale)}
@@ -265,10 +282,13 @@ function StateHero({ state }: { state: ShipmentLiveState }) {
 
 export function TrackingHeader({
   collapsed,
+  onLight: lightScreen = false,
   title,
   onBack,
 }: {
   collapsed: boolean;
+  /** Синей шапки нет (загрузка, ошибка): белая кнопка «назад» на светлом фоне не видна. */
+  onLight?: boolean;
   title: string;
   onBack: () => void;
 }) {
@@ -285,7 +305,7 @@ export function TrackingHeader({
   }, [collapsed, reduceMotion, progress]);
 
   const barStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
-  const onLight = collapsed;
+  const onLight = collapsed || lightScreen;
   const iconColor = onLight ? colors.text : lightColors.onStrong;
 
   return (
@@ -337,9 +357,10 @@ const minutesSince = (iso: string) =>
   Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60_000));
 
 const styles = StyleSheet.create({
+  scroll: { flexGrow: 1 },
   state: { flex: 1, paddingHorizontal: screenPadding, justifyContent: 'center' },
   skeletonSheet: { padding: screenPadding, gap: spacing.sm },
-  sheet: { marginTop: -HERO_OVERLAP, padding: 20 },
+  sheet: { flexGrow: 1, marginTop: -HERO_OVERLAP, padding: 20 },
   sectionTitle: { marginBottom: 14, fontFamily: fonts.display, fontSize: 18 },
   stale: { marginTop: spacing.sm },
   actions: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.xl },

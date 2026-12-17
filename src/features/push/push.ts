@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
@@ -6,6 +7,8 @@ import { AppState, Linking, Platform } from 'react-native';
 
 import { api, unwrap } from '@/api';
 import { getDeviceId } from '@/api/deviceId';
+import { notificationKeys } from '@/features/notifications/useNotifications';
+import { orderKeys } from '@/features/orders/useOrders';
 import { useSessionStore } from '@/store/session';
 
 // Push (ТЗ 11, задача B2): статусы, оплата, решение по отмене. Сам push отправляет бэкенд через
@@ -170,6 +173,21 @@ function openFromResponse(response: Notifications.NotificationResponse | null | 
 export function usePushNotifications() {
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
   const lastResponse = Notifications.useLastNotificationResponse();
+  const queryClient = useQueryClient();
+
+  // Push пришёл, пока приложение открыто: статус заказа и лента на экране уже устарели.
+  useEffect(() => {
+    if (!signedIn) return;
+    try {
+      const sub = Notifications.addNotificationReceivedListener(() => {
+        void queryClient.invalidateQueries({ queryKey: notificationKeys.list });
+        void queryClient.invalidateQueries({ queryKey: orderKeys.list });
+      });
+      return () => sub.remove();
+    } catch {
+      return undefined; // Expo Go без push.
+    }
+  }, [signedIn, queryClient]);
 
   useEffect(() => {
     if (!signedIn) return;

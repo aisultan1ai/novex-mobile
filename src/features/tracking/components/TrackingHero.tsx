@@ -26,10 +26,13 @@ export interface TrackingHeroProps {
   status: string;
   /** «CSE-7K2M9 · CDEK». */
   subtitle?: string;
-  /** «Ожидаемая доставка» или «Доставлено». */
-  etaLabel: string;
-  /** Дата крупно: «12 дек.» или «12 – 14 дек.». */
-  etaValue: string;
+  /**
+   * Крупно под маршрутом: «Ожидаемая доставка · 12 декабря», «Срок доставки · 3–10 дн.».
+   * null — сказать нечего (отменён, дата неизвестна): блок не показываем.
+   */
+  eta: { label: string; value: string } | null;
+  /** false — посылка никуда не едет (отменён, возврат): шкалу с грузовиком не показываем. */
+  showRoute?: boolean;
   /** Этап 1…4: оформлен → у перевозчика → в пути → у получателя. */
   stage: number;
   /** Проблема с доставкой — текущий этап красным. */
@@ -49,8 +52,8 @@ export function TrackingHero({
   title,
   status,
   subtitle,
-  etaLabel,
-  etaValue,
+  eta,
+  showRoute = true,
   stage,
   problem = false,
   fromLabel,
@@ -65,35 +68,42 @@ export function TrackingHero({
     <View style={[styles.root, { paddingTop: safe.top + HEADER_ROW }]}>
       {/* Синий над краем при оттягивании вниз — без серой щели над шапкой. */}
       <View style={[styles.overscroll, { backgroundColor: colors.brand }]} />
-      <BrandBackdrop arcY={safe.top + 250} style={styles.backdrop} />
+      <BrandBackdrop arcY={safe.top + 120} style={styles.backdrop} />
 
       <View style={styles.head}>
         <Text style={styles.title} numberOfLines={2} accessibilityRole="header">
           {title}
         </Text>
-        <BrandPill>{status}</BrandPill>
       </View>
-      {subtitle ? (
-        <Text style={styles.subtitle} numberOfLines={1}>
-          {subtitle}
-        </Text>
+      {/* Статус — своей строкой: рядом с длинным маршрутом он обрезался. */}
+      <View style={styles.statusRow}>
+        <BrandPill>{status}</BrandPill>
+        {subtitle ? (
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+
+      {eta ? (
+        <View style={styles.etaBox} accessible accessibilityLabel={`${eta.label}: ${eta.value}`}>
+          <Text style={styles.etaLabel}>{eta.label}</Text>
+          <Text style={styles.eta} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {eta.value}
+          </Text>
+        </View>
       ) : null}
 
-      <View style={styles.etaBox} accessible accessibilityLabel={`${etaLabel}: ${etaValue}`}>
-        <Text style={styles.etaLabel}>{etaLabel}</Text>
-        <Text style={styles.eta} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-          {etaValue}
-        </Text>
-      </View>
-
-      <View style={styles.route}>
-        <RouteProgress
-          stage={current}
-          problem={problem}
-          labels={[fromLabel, stageLabel, toLabel]}
-          accessibilityLabel={stageLabel}
-        />
-      </View>
+      {showRoute ? (
+        <View style={styles.route}>
+          <RouteProgress
+            stage={current}
+            problem={problem}
+            labels={[fromLabel, stageLabel, toLabel]}
+            accessibilityLabel={stageLabel}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -123,9 +133,15 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     color: onDark.text,
   },
-  subtitle: {
-    marginTop: 4,
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
     paddingHorizontal: 4,
+  },
+  subtitle: {
+    flex: 1,
     fontFamily: fonts.semibold,
     fontSize: 13,
     fontVariant: ['tabular-nums'],

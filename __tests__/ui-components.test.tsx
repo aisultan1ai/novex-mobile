@@ -51,7 +51,9 @@ describe('Button', () => {
 
 describe('TextField', () => {
   it('outlined: подпись — accessibilityLabel, ошибка под полем', async () => {
-    await render(<TextField label="Email" value="" error="Введите email" onChangeText={() => {}} />);
+    await render(
+      <TextField label="Email" value="" error="Введите email" onChangeText={() => {}} />,
+    );
     expect(screen.getByLabelText('Email')).toBeTruthy();
     expect(screen.getByText('Введите email')).toBeTruthy();
   });
@@ -86,14 +88,18 @@ describe('выбор', () => {
   });
 
   it('Switch — роль switch', async () => {
-    await render(<Switch accessibilityLabel="Тёмная тема" value={false} onValueChange={() => {}} />);
+    await render(
+      <Switch accessibilityLabel="Тёмная тема" value={false} onValueChange={() => {}} />,
+    );
     expect(screen.getByRole('switch', { name: 'Тёмная тема' })).toBeTruthy();
   });
 });
 
 describe('маршрут и статусы', () => {
   it('RouteCodes — коды на экране, диктор читает названия городов', async () => {
-    await render(<RouteCodes from="Алматы" to="Астана" size="lg" arrow showCities fromCaption="28 окт" />);
+    await render(
+      <RouteCodes from="Алматы" to="Астана" size="lg" arrow showCities fromCaption="28 окт" />,
+    );
     expect(screen.getByText('ALA')).toBeTruthy();
     expect(screen.getByText('NQZ')).toBeTruthy();
     expect(screen.getByLabelText('Алматы — Астана')).toBeTruthy();
@@ -206,7 +212,13 @@ describe('списки, плитки, панели', () => {
   it('Sheet — заголовок, пояснение, действие; затемнение скрыто от диктора (модальный лист)', async () => {
     const onClose = jest.fn();
     await render(
-      <Sheet visible title="Выйти из аккаунта?" message="Черновики сохранятся" onClose={onClose} closeLabel="Закрыть">
+      <Sheet
+        visible
+        title="Выйти из аккаунта?"
+        message="Черновики сохранятся"
+        onClose={onClose}
+        closeLabel="Закрыть"
+      >
         <Button title="Остаться" onPress={onClose} />
       </Sheet>,
     );

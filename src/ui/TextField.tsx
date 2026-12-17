@@ -42,6 +42,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
    * с мягкой тенью.
    */
   labelBackground?: string;
+  /** В ряду из нескольких полей — { flex: 1 }. В колонке не задавать: поле схлопнется до нуля. */
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -93,7 +94,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
 
     if (variant === 'filled') {
       return (
-        <View style={[styles.root, containerStyle]}>
+        <View style={containerStyle}>
           <View
             style={[
               styles.filled,
@@ -128,7 +129,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
     const fill = focused ? colors.card : onCard ? colors.background : colors.card;
 
     return (
-      <View style={[styles.root, containerStyle]}>
+      <View style={containerStyle}>
         <View
           style={[
             styles.outlined,
@@ -190,7 +191,6 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
 );
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   outlined: {
     minHeight: 60,
     borderRadius: 18,
@@ -214,6 +214,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     fontSize: 16,
     paddingVertical: 0,
+    // Android добавляет полю свои 4 dp слева — значение съезжало относительно подписи.
+    paddingLeft: 0,
     paddingRight: spacing.sm,
     marginTop: 1,
   },

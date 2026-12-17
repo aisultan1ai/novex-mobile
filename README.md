@@ -26,14 +26,14 @@ development-сборка: `npx eas-cli@latest build --profile development` ил�
 | Окружение   | `APP_ENV`     | Профиль EAS   | Окружение EAS | API                                                |
 | ----------- | ------------- | ------------- | ------------- | -------------------------------------------------- |
 | development | `development` | `development` | development   | `http://<локальный IP>:8000/api/v1` (`.env.local`) |
-| staging     | `staging`     | `staging`     | preview       | выдаёт команда Novex                               |
-| production  | `production`  | `production`  | production    | `https://<домен Novex>/api/v1`                     |
+| staging     | `staging`     | `staging`     | preview       | `https://novex.kz/api/v1`                          |
+| production  | `production`  | `production`  | production    | `https://novex.kz/api/v1`                          |
 
-- `APP_ENV` задаётся в `eas.json` и влияет на имя приложения и bundle id (`app.config.ts`): у dev и staging
+- `APP_ENV` и `EXPO_PUBLIC_APP_ENV` задаются в `eas.json` по профилю (руками в EAS их не заводить). `APP_ENV` влияет на имя приложения и bundle id (`app.config.ts`): у dev и staging
   свои суффиксы, поэтому сборки ставятся рядом с продовой.
-- `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_APP_ENV`, `EXPO_PUBLIC_WEB_URL` (ссылки «Поделиться отслеживанием»)
-  и `EXPO_PUBLIC_SENTRY_DSN` для staging / production задаются
-  в переменных окружения EAS (`eas env:create`), а не в коде.
+- Адрес API и сайта для staging / production — в `eas.json`: это публичный адрес, а не секрет. Обе сборки
+  работают с novex.kz, отдельного тестового сервера пока нет. `EXPO_PUBLIC_SENTRY_DSN` — в переменных
+  окружения EAS (`eas env:create`).
 - Вне development приложение отказывается стартовать с адресом не по HTTPS.
 - В приложении нет секретов: всё секретное живёт на бэкенде.
 
@@ -88,7 +88,7 @@ src/features/     фичи: экран + его компоненты, хуки r
   cities/         выбор города          address/    поля адреса со Smart Paste
   orders/         заказы-билеты         notifications/ лента уведомлений
   profile/        профиль и настройки   onboarding/ первый запуск, анимированные сцены
-  auth/ session/  вход и сессия         placeholder/ заглушки будущих экранов
+  auth/ session/  вход и сессия         batches/    несколько отправлений, импорт Excel
 src/ui/           дизайн-система v2: tokens.ts, стекло (glass/), компоненты и иллюстрации (см. ниже)
 src/store/        общее состояние приложения: язык, тема, статус сессии
 src/lib/          без React-экранов: форматирование, города, статусы, формы, haptics, Sentry, react-query
@@ -108,8 +108,8 @@ __tests__/        тесты (*.test.ts / *.test.tsx) и mocks/ для Jest
   выбранный чип, активная вкладка; cyan — только CTA и выбранное; navy — только знак и словесный знак Novex;
   абрикос (`illustration`, `warmTint`) — иллюстрации онбординга и аватар. Шрифт Inter (Space Grotesk — только словесный знак). Контраст пар текст/фон обеих тем проверяет
   `__tests__/tokens.test.ts`.
-- **Стекло** (`src/ui/glass`): `GlassSurface` на `expo-blur` с фолбэком при «Уменьшить прозрачность».
-  На Android размытие работает только поверх `BlurTargetView`: прокручиваемая часть `Screen` — цель размытия,
+- **Стекло** (`src/ui/glass`): `GlassSurface` — Liquid Glass на iOS 26+, `expo-blur` на iOS до 26, плотная
+  заливка на Android и при «Уменьшить прозрачность». Прокручиваемая часть `Screen` лежит под панелями,
   стеклянные панели (`footer`, `overlay`, таб-бар) лежат вне её.
 - **Экран** (`Screen`): `withTabBar` для вкладок — таб-бар плавает поверх, отступ снизу даёт `useScreenInsets()`.
 - **Компоненты**: Button, TextField (outlined / filled), Chip, SelectableCard, StatTile, ListGroup, Switch, Sheet,
@@ -129,6 +129,18 @@ __tests__/        тесты (*.test.ts / *.test.tsx) и mocks/ для Jest
    Наборы ключей ru и kk сверяет тест.
 5. Каждый экран обрабатывает загрузку, пустое состояние, ошибку с «Повторить» и отсутствие сети
    (`<StateView>`).
+
+## Особенности, о которые легко споткнуться
+
+- **Файлы в FormData** — только через `filePart()` (`src/lib/uploadFile.ts`). Глобальный `fetch` в Expo SDK 58 — это
+  `expo/fetch`, объект `{ uri, name, type }` он не принимает: запрос падает ещё до отправки.
+- **Время из API** — UTC без «Z». Разбирать через `parseApiDate()` / `formatDate()`, не `new Date(строка)`.
+- **Manrope** не содержит казахских букв (ә ғ қ ң ұ) и знака ₸. `Text` из `src/ui` сам подменяет их на Inter;
+  с `Animated.Text` использовать `brandGlyphs()`.
+- **Синяя шапка в прокрутке**: поля `screenPadding` — в `contentContainerStyle`, а `Screen` — с `padded={false}`,
+  иначе список обрежет шапку по бокам.
+- **Раздел внутри вкладки** с кнопкой внизу — `withTabBar`, иначе кнопка окажется под таб-баром.
+- **Бесконечные анимации** — через `useScreenFocused()`: скрытые вкладки остаются смонтированными.
 
 ## Авторизация
 

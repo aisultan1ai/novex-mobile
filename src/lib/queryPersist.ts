@@ -42,7 +42,7 @@ export const persistOptions = {
   dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
 };
 
-/** Сеть для React Query: без неё запросы встают на паузу, а не падают с ошибкой. */
+/** Сеть для React Query: пометка «нет сети» и повтор запросов после подключения. */
 let listening = false;
 export function listenToNetwork() {
   if (listening) return;

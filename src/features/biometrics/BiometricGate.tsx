@@ -7,6 +7,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { logout } from '@/api/endpoints/auth';
 import { useSessionStore } from '@/store/session';
 import { useSettingsStore } from '@/store/settings';
+import { upperFirst } from '@/lib/format';
 import { useProfile } from '@/features/profile/useProfile';
 import {
   BrandBackdrop,
@@ -239,7 +240,7 @@ function OfferScreen({
           <Button
             variant="onBrand"
             icon={Icon}
-            title={t('biometrics.enableMethod', { method: label })}
+            title={upperFirst(t('biometrics.enableMethod', { method: label }))}
             onPress={onEnable}
           />
           <Button variant="glass" title={t('biometrics.later')} onPress={onLater} />
@@ -266,7 +267,7 @@ function OfferScreen({
           </View>
         </View>
         <Text style={styles.title} accessibilityRole="header">
-          {t('biometrics.offerTitle', { method: label })}
+          {upperFirst(t('biometrics.offerTitle', { method: label }))}
         </Text>
         <Text style={styles.text}>{t('biometrics.offerText')}</Text>
       </View>

@@ -2,6 +2,7 @@ import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 
 import { api, unwrap } from '@/api';
 import type { components } from '@/api/schema';
+import { parseApiDate } from '@/lib/format';
 import { describeStatus } from '@/lib/orderStatus';
 import { useSessionStore } from '@/store/session';
 
@@ -93,7 +94,8 @@ export function matchesSearch(order: Order, query: string): boolean {
 export function groupByMonth(orders: Order[]): { key: string; date: string; items: Order[] }[] {
   const groups = new Map<string, { key: string; date: string; items: Order[] }>();
   for (const order of [...orders].sort((a, b) => b.created_at.localeCompare(a.created_at))) {
-    const key = order.created_at.slice(0, 7);
+    const d = parseApiDate(order.created_at);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     if (!groups.has(key)) groups.set(key, { key, date: order.created_at, items: [] });
     groups.get(key)!.items.push(order);
   }

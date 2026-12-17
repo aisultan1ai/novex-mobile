@@ -100,6 +100,31 @@ export function chosenQuote(
   return result.quotes?.find((q) => q.id === choice) ?? cheapestQuote(result.quotes ?? []);
 }
 
+/** Перевозчики, у которых есть тариф для каждой строки: ими можно отправить весь пакет. */
+export function commonCarriers(results: BatchQuoteResult[]): { code: string; name: string }[] {
+  const names = new Map<string, string>();
+  for (const q of results[0]?.quotes ?? []) names.set(q.carrier_code, q.carrier_name);
+  return [...names]
+    .filter(([code]) =>
+      results.every((r) => r.quotes?.some((q) => q.carrier_code === code && q.id != null)),
+    )
+    .map(([code, name]) => ({ code, name }));
+}
+
+/** «Один перевозчик» (ТЗ 6.4.9): в каждой строке — самый дешёвый его тариф. null — самый дешёвый из всех. */
+export function choicesFor(
+  results: BatchQuoteResult[],
+  carrier: string | null,
+): Record<number, number | undefined> {
+  if (carrier === null) return {};
+  return Object.fromEntries(
+    results.map((r) => [
+      r.index,
+      cheapestQuote((r.quotes ?? []).filter((q) => q.carrier_code === carrier))?.id ?? undefined,
+    ]),
+  );
+}
+
 /** Итог пакета по выбранным тарифам; строки без тарифа не считаются. */
 export function batchTotal(
   results: BatchQuoteResult[],
@@ -163,6 +188,8 @@ interface BatchDraftState {
   rows: BatchRow[];
   setSender: (sender: PartyFormValues) => void;
   saveRow: (row: Omit<BatchRow, 'key'> & { key?: string }) => void;
+  /** Строки из Excel — в конец списка, не больше BATCH_MAX_ROWS всего. */
+  addRows: (rows: Omit<BatchRow, 'key'>[]) => void;
   removeRow: (key: string) => void;
   reset: () => void;
 }
@@ -194,6 +221,13 @@ export const useBatchDraft = create<BatchDraftState>()(
             ? { rows: s.rows.map((r) => (r.key === key ? { key, ...row } : r)) }
             : { rows: [...s.rows, { key: nextKey(), ...row }] },
         ),
+      addRows: (rows) =>
+        set((s) => ({
+          rows: [...s.rows, ...rows.map((row) => ({ key: nextKey(), ...row }))].slice(
+            0,
+            BATCH_MAX_ROWS,
+          ),
+        })),
       removeRow: (key) => set((s) => ({ rows: s.rows.filter((r) => r.key !== key) })),
       reset: () => set({ sender: null, rows: [] }),
     }),

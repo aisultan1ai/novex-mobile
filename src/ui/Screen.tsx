@@ -1,20 +1,8 @@
-import { BlurTargetView } from 'expo-blur';
-import { useFocusEffect } from 'expo-router';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentRef,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Keyboard, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
-import { BlurTargetContext, useActiveBlurTarget, type BlurTargetRef } from './glass/blurTarget';
+import { ScreenFocus } from './screenFocus';
 import { useTabBarInset } from './tabBarInset';
 import { useColors } from './theme';
 import { screenPadding } from './tokens';
@@ -66,7 +54,6 @@ export function Screen({
   const colors = useColors();
   const safe = useSafeAreaInsets();
   const tabInset = useTabBarInset();
-  const targetRef = useRef<ComponentRef<typeof View>>(null);
   const [footerHeight, setFooterHeight] = useState(0);
   const keyboard = useAndroidKeyboardHeight();
 
@@ -93,28 +80,18 @@ export function Screen({
       edges={safeEdges}
       style={[styles.root, { backgroundColor: background ?? colors.background }]}
     >
-      <ScreenInsetsContext.Provider value={insets}>
-        {/* Фон у цели размытия обязателен: под коротким контентом стекло таб-бара иначе размывает
-            пустоту и в тёмной теме становится светло-серым с нечитаемыми подписями. */}
-        <BlurTargetView
-          ref={targetRef}
-          style={[styles.fill, { backgroundColor: background ?? colors.background }]}
-        >
-          <BlurTargetContext.Provider value={INSIDE_TARGET}>
-            <View
-              style={[
-                styles.fill,
-                padded && styles.padded,
-                contentStyle,
-                contentCut ? { paddingBottom: contentCut } : null,
-              ]}
-            >
-              {children}
-            </View>
-          </BlurTargetContext.Provider>
-        </BlurTargetView>
-
-        <BlurTargetContext.Provider value={{ target: targetRef, insideTarget: false }}>
+      <ScreenFocus>
+        <ScreenInsetsContext.Provider value={insets}>
+          <View
+            style={[
+              styles.fill,
+              padded && styles.padded,
+              contentStyle,
+              contentCut ? { paddingBottom: contentCut } : null,
+            ]}
+          >
+            {children}
+          </View>
           {footer ? (
             <View
               style={[
@@ -138,14 +115,11 @@ export function Screen({
               {overlay}
             </View>
           ) : null}
-        </BlurTargetContext.Provider>
-      </ScreenInsetsContext.Provider>
-      {Platform.OS === 'android' ? <ActiveBlurTarget target={targetRef} /> : null}
+        </ScreenInsetsContext.Provider>
+      </ScreenFocus>
     </SafeAreaView>
   );
 }
-
-const INSIDE_TARGET = { target: null, insideTarget: true };
 
 /**
  * Высота клавиатуры на Android. В edge-to-edge (Android 15+) система игнорирует adjustResize:
@@ -164,20 +138,6 @@ function useAndroidKeyboardHeight() {
     };
   }, []);
   return height;
-}
-
-/** Android: таб-бар размывает экран, открытый сейчас. */
-function ActiveBlurTarget({ target }: { target: BlurTargetRef }) {
-  const setTarget = useActiveBlurTarget((s) => s.setTarget);
-  useFocusEffect(
-    useCallback(() => {
-      setTarget(target);
-      return () => {
-        if (useActiveBlurTarget.getState().target === target) setTarget(null);
-      };
-    }, [setTarget, target]),
-  );
-  return null;
 }
 
 const styles = StyleSheet.create({

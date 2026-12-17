@@ -17,6 +17,7 @@ import { Screen, useScreenInsets } from './Screen';
 import { Text } from './Text';
 import { FieldSurface } from './TextField';
 import { BrandBackdrop, BrandPanel, GlassIconButton } from './brand';
+import { useTabBarInset } from './tabBarInset';
 import { useColors } from './theme';
 import { fonts, onDark, screenPadding, spacing } from './tokens';
 
@@ -35,6 +36,8 @@ export interface BrandFormScreenProps {
   /** На синем под заголовком: шкала шагов, стеклянная карточка с суммой или маршрутом. */
   hero?: ReactNode;
   footer?: ReactNode;
+  /** Экран внутри вкладки: кнопка внизу встаёт над таб-баром, а не под ним. */
+  withTabBar?: boolean;
   children: ReactNode;
   /** false — содержимое листа само прокручивается (список) или не прокручивается вовсе. */
   scroll?: boolean;
@@ -51,6 +54,7 @@ export function BrandFormScreen({
   right,
   hero,
   footer,
+  withTabBar = false,
   children,
   scroll = true,
   scrollRef,
@@ -63,13 +67,14 @@ export function BrandFormScreen({
   const safe = useSafeAreaInsets();
   return (
     <Screen
-      footer={footer ? <View style={{ backgroundColor: colors.card }}>{footer}</View> : undefined}
+      footer={footer ? <FooterPanel withTabBar={withTabBar}>{footer}</FooterPanel> : undefined}
+      withTabBar={withTabBar}
       padded={false}
       edges={[]}
       background={colors.brand}
     >
       {focused ? <StatusBar style="light" /> : null}
-      <BrandBackdrop arcY={210} />
+      <BrandBackdrop arcY={130} />
       <View style={[styles.top, { paddingTop: safe.top + spacing.xs }]}>
         {onBack ? (
           <GlassIconButton
@@ -89,7 +94,7 @@ export function BrandFormScreen({
           {title}
         </Text>
         {subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={2}>
+          <Text style={styles.subtitle} numberOfLines={3}>
             {subtitle}
           </Text>
         ) : null}
@@ -102,11 +107,32 @@ export function BrandFormScreen({
               {children}
             </PanelScroll>
           ) : (
-            <View style={[styles.static, contentStyle]}>{children}</View>
+            <View style={[styles.static, styles.clip, contentStyle]}>{children}</View>
           )}
         </BrandPanel>
       </FieldSurface.Provider>
     </Screen>
+  );
+}
+
+/**
+ * Фон под кнопкой до самого низа экрана: без него поля формы просвечивают в зоне жестов, а на iOS —
+ * ещё и вокруг парящей капсулы таб-бара.
+ */
+function FooterPanel({ children, withTabBar }: { children: ReactNode; withTabBar: boolean }) {
+  const colors = useColors();
+  const { footerSafe } = useScreenInsets();
+  const tabInset = useTabBarInset();
+  return (
+    <View>
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          { bottom: withTabBar ? -tabInset : -footerSafe, backgroundColor: colors.card },
+        ]}
+      />
+      {children}
+    </View>
   );
 }
 
@@ -126,6 +152,7 @@ function PanelScroll({
     <ScrollView
       ref={scrollRef}
       refreshControl={refreshControl}
+      style={styles.clip}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }, style]}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
@@ -173,13 +200,14 @@ export function BrandSteps({ labels, current }: { labels: string[]; current: num
 
 /**
  * Синяя шапка вкладки (профиль, уведомления): заголовок 30 pt и кнопки справа, под ними — что угодно.
- * Лежит первым элементом прокрутки экрана с полями screenPadding; экран — без верхней safe area.
+ * Лежит первым элементом прокрутки. Поля screenPadding — у содержимого прокрутки (contentContainerStyle),
+ * а не у Screen: список обрезает всё за своими краями, и синий не дошёл бы до краёв экрана.
  */
 export function BrandTabHeader({
   title,
   right,
   children,
-  arcY = 200,
+  arcY = 150,
 }: {
   title: string;
   right?: ReactNode;
@@ -254,6 +282,8 @@ const styles = StyleSheet.create({
   hero: { paddingHorizontal: spacing.md, marginTop: spacing.md },
   panel: { flex: 1, marginTop: spacing.lg },
   content: { gap: spacing.md, paddingHorizontal: 20, paddingTop: spacing.lg },
+  // Прокрученные поля не вылезают за скруглённый верх листа.
+  clip: { borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' },
   static: { flex: 1, paddingHorizontal: 20, paddingTop: spacing.lg },
   steps: { flexDirection: 'row', gap: 6, paddingHorizontal: spacing.xs },
   step: { flex: 1, gap: 6 },

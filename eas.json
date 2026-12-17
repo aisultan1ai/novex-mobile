@@ -14,13 +14,23 @@
       "distribution": "internal",
       "channel": "staging",
       "environment": "preview",
-      "env": { "APP_ENV": "staging", "EXPO_PUBLIC_APP_ENV": "staging" }
+      "env": {
+        "APP_ENV": "staging",
+        "EXPO_PUBLIC_APP_ENV": "staging",
+        "EXPO_PUBLIC_API_URL": "https://novex.kz/api/v1",
+        "EXPO_PUBLIC_WEB_URL": "https://novex.kz"
+      }
     },
     "production": {
       "channel": "production",
       "environment": "production",
       "autoIncrement": true,
-      "env": { "APP_ENV": "production", "EXPO_PUBLIC_APP_ENV": "production" }
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://novex.kz/api/v1",
+        "EXPO_PUBLIC_WEB_URL": "https://novex.kz"
+      }
     }
   },
   "submit": {

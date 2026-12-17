@@ -19,9 +19,16 @@ import {
   Trash2,
   UserRound,
 } from '@/ui/icons';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type RefreshControlProps,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { logout, updateLocale } from '@/api/endpoints/auth';
@@ -30,7 +37,7 @@ import type { Locale } from '@/api/client';
 import { authenticate, useBiometricSupport } from '@/features/biometrics/biometrics';
 import { useBiometricLabel } from '@/features/biometrics/BiometricGate';
 import { useOrders } from '@/features/orders/useOrders';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, parseApiDate } from '@/lib/format';
 import { describeStatus } from '@/lib/orderStatus';
 import { useSessionStore } from '@/store/session';
 import { useSettingsStore } from '@/store/settings';
@@ -46,10 +53,12 @@ import {
   Text,
   fonts,
   onDark,
+  screenPadding,
   spacing,
   useCollapsingTitle,
   useColors,
   useIsDark,
+  useRefreshControl,
   useScreenInsets,
 } from '@/ui';
 
@@ -89,14 +98,29 @@ export function ProfileScreen() {
   const header = useCollapsingTitle(t('tabs.profile'), 90, safe.top);
   const [sheet, setSheet] = useState<'logout' | 'language' | null>(null);
 
-  const profile = useProfile().data;
+  const profileQuery = useProfile();
+  const profile = profileQuery.data;
   const isCompany = profile?.customer_type === 'company' || profile?.billing_mode === 'postpaid';
-  const contract = parseContract(useContract(signedIn && isCompany).data);
+  const contractQuery = useContract(signedIn && isCompany);
+  const contract = parseContract(contractQuery.data);
   const addresses = useAddressBook(signedIn).data;
-  const orders = useOrders().data?.items;
+  const ordersQuery = useOrders();
+  const orders = ordersQuery.data?.items;
+  const refreshControl = useRefreshControl(
+    () =>
+      Promise.all([
+        profileQuery.refetch(),
+        ordersQuery.refetch(),
+        isCompany ? contractQuery.refetch() : null,
+      ]),
+    { onBrand: true },
+  );
   const sentThisMonth = useMemo(() => {
-    const month = new Date().toISOString().slice(0, 7);
-    return (orders ?? []).filter((o) => o.created_at.startsWith(month)).length;
+    const now = new Date();
+    return (orders ?? []).filter((o) => {
+      const d = parseApiDate(o.created_at);
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }).length;
   }, [orders]);
   const inTransit = useMemo(
     () => (orders ?? []).filter((o) => describeStatus(o.status).group === 'inTransit').length,
@@ -112,12 +136,14 @@ export function ProfileScreen() {
   };
 
   return (
-    <Screen withTabBar edges={[]} overlay={header.overlay}>
+    <Screen withTabBar padded={false} edges={[]} overlay={header.overlay}>
       {focused ? <StatusBar style={header.collapsed ? 'auto' : 'light'} /> : null}
-      <ProfileScroll onScroll={header.onScroll}>
+      <ProfileScroll
+        onScroll={header.onScroll}
+        refreshControl={signedIn ? refreshControl : undefined}
+      >
         <BrandTabHeader
           title={t('tabs.profile')}
-          arcY={signedIn ? 260 : 200}
           right={
             signedIn ? (
               <GlassIconButton
@@ -359,14 +385,17 @@ function GlassTile({ label, value }: { label: string; value: string }) {
 function ProfileScroll({
   children,
   onScroll,
+  refreshControl,
 }: {
   children: ReactNode;
+  refreshControl?: ReactElement<RefreshControlProps>;
   onScroll: Parameters<typeof ScrollView>[0]['onScroll'];
 }) {
   const insets = useScreenInsets();
   return (
     <ScrollView
       onScroll={onScroll}
+      refreshControl={refreshControl}
       scrollEventThrottle={16}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}
       showsVerticalScrollIndicator={false}
@@ -377,7 +406,7 @@ function ProfileScroll({
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.sm },
+  content: { gap: spacing.sm, paddingHorizontal: screenPadding },
   person: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: spacing.xxs },
   avatar: {
     width: 64,

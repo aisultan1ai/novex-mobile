@@ -1,11 +1,11 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronDown } from '@/ui/icons';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useLocale } from '@/i18n/useLocale';
 import { cityLabel } from '@/lib/cities';
-import { Text, radii, sizes, spacing, useColors } from '@/ui';
+import { FieldSurface, Text, fonts, sizes, spacing, useColors } from '@/ui';
 
 import { CityPicker } from './CityPicker';
 
@@ -31,6 +31,7 @@ export function CityField({
   bare = false,
 }: CityFieldProps) {
   const colors = useColors();
+  const surface = useContext(FieldSurface);
   const [open, setOpen] = useState(false);
   const locale = useLocale();
   const display = value ? cityLabel(value, locale) : '';
@@ -44,16 +45,26 @@ export function CityField({
         accessibilityHint={error}
         style={[
           styles.field,
-          !bare && [styles.boxed, { backgroundColor: colors.card }],
-          !bare && { borderColor: error ? colors.danger : colors.line },
+          // Та же плашка, что у текстовых полей: на белом листе — серая, на сером фоне — белая.
+          !bare && [
+            styles.boxed,
+            {
+              backgroundColor: surface === colors.card ? colors.background : colors.card,
+              borderColor: error ? colors.danger : 'transparent',
+            },
+          ],
         ]}
       >
         {Icon ? <Icon color={colors.icon} size={20} strokeWidth={1.75} /> : null}
         <View style={styles.texts}>
-          <Text variant="caption" tone="muted">
+          <Text variant="caption" tone="muted" style={styles.label}>
             {label}
           </Text>
-          <Text variant="bodyStrong" tone={display ? 'default' : 'muted'} numberOfLines={1}>
+          <Text
+            variant="bodyStrong"
+            style={display ? null : { color: colors.textSubtle }}
+            numberOfLines={1}
+          >
             {display || placeholder}
           </Text>
         </View>
@@ -85,7 +96,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.xs,
   },
-  boxed: { borderWidth: 1, borderRadius: radii.input, paddingHorizontal: spacing.sm },
+  boxed: { borderWidth: 2, borderRadius: 18, paddingHorizontal: 12 },
+  label: { fontFamily: fonts.bold },
   texts: { flex: 1, gap: 2 },
   error: { marginTop: spacing.xxs },
 });

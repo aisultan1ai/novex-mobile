@@ -123,6 +123,7 @@ export function OnboardingScreen() {
               <Defs>
                 <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
                   <Stop offset="0.62" stopColor={BACKDROP} stopOpacity={0} />
+                  <Stop offset="0.96" stopColor={BACKDROP} stopOpacity={1} />
                   <Stop offset="1" stopColor={BACKDROP} stopOpacity={1} />
                 </LinearGradient>
                 <LinearGradient id="top" x1="0" y1="0" x2="0" y2="1">
@@ -133,6 +134,8 @@ export function OnboardingScreen() {
               <Rect width="100%" height="100%" fill="url(#top)" />
               <Rect width="100%" height="100%" fill="url(#fade)" />
             </Svg>
+            {/* Высота дробная, Svg не дотягивает до края на доли пикселя — закрываем стык. */}
+            <View style={styles.seam} />
           </View>
 
           <View style={[styles.topBar, { top: safe.top + spacing.xs }]}>
@@ -201,7 +204,8 @@ function BreathingImage({ source, still }: { source: number; still: boolean }) {
   const style = useAnimatedStyle(() => ({ transform: [{ scale: zoom.get() }] }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>
-      <Image source={source} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      {/* Размер — явно: с одним absoluteFill картинка берёт свои 780×780 и обрезается. */}
+      <Image source={source} style={styles.image} resizeMode="cover" />
     </Animated.View>
   );
 }
@@ -238,6 +242,15 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: BACKDROP },
   body: { flex: 1 },
   photo: { width: '100%', overflow: 'hidden' },
+  image: { width: '100%', height: '100%' },
+  seam: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 4,
+    backgroundColor: BACKDROP,
+  },
   preload: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   topBar: {
     position: 'absolute',

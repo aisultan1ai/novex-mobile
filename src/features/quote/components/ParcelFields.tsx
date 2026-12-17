@@ -22,14 +22,22 @@ export function ParcelFields({
 }) {
   const { t } = useTranslation();
 
-  const field = (name: NumericField, label: string, decimal = true) => (
+  // Габариты — три поля в ряд: подпись над значением, сбоку «Ширина, см» не помещается.
+  const field = (
+    name: NumericField,
+    label: string,
+    {
+      decimal = true,
+      variant = VARIANT,
+    }: { decimal?: boolean; variant?: 'filled' | 'outlined' } = {},
+  ) => (
     <Controller
       control={form.control}
       name={name}
       render={({ field: f, fieldState }) => (
         <TextField
           ref={f.ref}
-          variant={VARIANT}
+          variant={variant}
           label={label}
           value={f.value}
           onChangeText={f.onChange}
@@ -38,6 +46,7 @@ export function ParcelFields({
           keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
           maxLength={7}
           returnKeyType="done"
+          containerStyle={styles.field}
         />
       )}
     />
@@ -47,13 +56,13 @@ export function ParcelFields({
     <View style={styles.root}>
       <View style={styles.row}>
         {field('weightKg', t('quote.weight'))}
-        {field('quantity', t('quote.quantity'), false)}
+        {field('quantity', t('quote.quantity'), { decimal: false })}
       </View>
       {showDims ? (
         <View style={styles.row}>
-          {field('widthCm', t('quote.width'))}
-          {field('heightCm', t('quote.height'))}
-          {field('depthCm', t('quote.depth'))}
+          {field('widthCm', t('quote.width'), { variant: 'outlined' })}
+          {field('heightCm', t('quote.height'), { variant: 'outlined' })}
+          {field('depthCm', t('quote.depth'), { variant: 'outlined' })}
         </View>
       ) : null}
     </View>
@@ -63,4 +72,5 @@ export function ParcelFields({
 const styles = StyleSheet.create({
   root: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.xs },
+  field: { flex: 1 },
 });

@@ -115,6 +115,7 @@ export function AddressFields({ form, onPhone, cityLocked = false }: AddressFiel
             <TextField
               ref={field.ref}
               label={t('address.house')}
+              containerStyle={styles.cell}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -130,6 +131,7 @@ export function AddressFields({ form, onPhone, cityLocked = false }: AddressFiel
             <TextField
               ref={field.ref}
               label={t('address.apartment')}
+              containerStyle={styles.cell}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -146,6 +148,7 @@ export function AddressFields({ form, onPhone, cityLocked = false }: AddressFiel
             <TextField
               ref={field.ref}
               label={t('address.entrance')}
+              containerStyle={styles.cell}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -161,6 +164,7 @@ export function AddressFields({ form, onPhone, cityLocked = false }: AddressFiel
             <TextField
               ref={field.ref}
               label={t('address.floor')}
+              containerStyle={styles.cell}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -187,4 +191,5 @@ const styles = StyleSheet.create({
   bannerText: { flex: 1 },
   undo: { paddingHorizontal: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.sm },
+  cell: { flex: 1 },
 });

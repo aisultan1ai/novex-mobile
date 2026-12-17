@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Redirect, useRouter } from 'expo-router';
-import { Package, Plus, Trash2 } from '@/ui/icons';
-import { useState, type ReactNode } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
+import { CircleAlert, FileUp, Package, Plus, Share2, Trash2 } from '@/ui/icons';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -10,12 +11,14 @@ import { CheckRow } from '@/features/checkout/components';
 import { PartyStep } from '@/features/checkout/PartyStep';
 import { emptyParty, partySchema, type PartyFormValues } from '@/features/checkout/checkoutForm';
 import { useAddressBook, useProfile } from '@/features/profile/useProfile';
+import { tariffTitle } from '@/features/quote/components/TariffCard';
 import { SIZE_PRESETS, type SizePreset } from '@/features/quote/quoteForm';
 import { useLocale } from '@/i18n/useLocale';
 import { cityLabel } from '@/lib/cities';
 import { formatMoney, formatPhone } from '@/lib/format';
 import { fieldError, onInvalidForm } from '@/lib/forms';
 import { haptics } from '@/lib/haptics';
+import { useAndroidBack } from '@/lib/useAndroidBack';
 import { useSessionStore } from '@/store/session';
 import {
   BrandFormScreen,
@@ -36,10 +39,19 @@ import {
 } from '@/ui';
 
 import {
+  MAX_EXCEL_BYTES,
+  XLSX_MIME,
+  isRowComplete,
+  useParseExcel,
+  useShareExcelTemplate,
+} from './batchExcel';
+import {
   BATCH_MAX_ROWS,
   batchReady,
   batchTotal,
+  choicesFor,
   chosenQuote,
+  commonCarriers,
   emptyParcel,
   parcelSchema,
   toBatchCreateRequest,
@@ -56,7 +68,7 @@ const SIZES: SizePreset[] = ['S', 'M', 'L'];
 /**
  * «Несколько отправлений» (ТЗ 6.4.7): один отправитель, до 50 получателей, тарифы одним расчётом.
  *   отправитель → получатели (список, добавить/изменить) → расчёт и выбор тарифа по строкам → оформить.
- * Загрузка Excel-шаблона — на сайте: на телефоне его неудобно заполнять.
+ * Получателей можно загрузить из Excel (шаблон — там же): незаполненные строки отмечаются в списке.
  */
 export function BatchNewScreen() {
   const { t } = useTranslation();
@@ -65,11 +77,14 @@ export function BatchNewScreen() {
   const signedIn = useSessionStore((s) => s.status === 'signedIn');
   const profile = useProfile().data;
   const addresses = useAddressBook(signedIn).data ?? [];
-  const { sender, rows, setSender, saveRow, removeRow, reset } = useBatchDraft();
+  const colors = useColors();
+  const { sender, rows, setSender, saveRow, addRows, removeRow, reset } = useBatchDraft();
   const [step, setStep] = useState<Step>(sender ? 'rows' : 'sender');
   const [editing, setEditing] = useState<BatchRow | null>(null);
   const [results, setResults] = useState<BatchQuoteResult[]>([]);
   const [choices, setChoices] = useState<Record<number, number | undefined>>({});
+  /** Тариф для всего пакета: 'auto' — самый дешёвый, код перевозчика или null (выбран вручную). */
+  const [forAll, setForAll] = useState<string | null>('auto');
   const [consent, setConsent] = useState(false);
   const [consentError, setConsentError] = useState(false);
   const quote = useBatchQuote();
@@ -85,7 +100,7 @@ export function BatchNewScreen() {
     },
   });
 
-  if (!signedIn) return <Redirect href="/sign-in" />;
+  const carriers = commonCarriers(results);
 
   const exit = () => (router.canGoBack() ? router.back() : router.replace('/batches'));
   const back = () => {
@@ -94,6 +109,7 @@ export function BatchNewScreen() {
     else if (step === 'rows') setStep('sender');
     else exit();
   };
+  useAndroidBack(back);
 
   const submitSender = senderForm.handleSubmit((v) => {
     setSender(v);
@@ -106,12 +122,17 @@ export function BatchNewScreen() {
       const res = await quote.mutateAsync(toBatchQuoteRequest(sender.city.trim(), rows));
       setResults(res.rows);
       setChoices({});
+      setForAll('auto');
       setStep('review');
     } catch {
       haptics.error();
     }
   };
 
+  const incomplete = useMemo(
+    () => new Set(rows.filter((r) => !isRowComplete(r)).map((r) => r.key)),
+    [rows],
+  );
   const ready = batchReady(rows, results);
   const total = batchTotal(results, choices);
 
@@ -133,6 +154,8 @@ export function BatchNewScreen() {
       haptics.error();
     }
   };
+
+  if (!signedIn) return <Redirect href="/sign-in" />;
 
   if (step === 'row') {
     return (
@@ -182,7 +205,7 @@ export function BatchNewScreen() {
     footer = (
       <Button
         title={t('batches.calculate', { count: rows.length })}
-        disabled={rows.length === 0}
+        disabled={rows.length === 0 || incomplete.size > 0}
         loading={quote.isPending}
         onPress={() => void calculate()}
       />
@@ -199,9 +222,13 @@ export function BatchNewScreen() {
             {rows.map((r) => (
               <ListRow
                 key={r.key}
-                icon={Package}
-                title={r.recipient.fullName}
-                value={`${cityLabel(r.recipient.city, locale) || r.recipient.city} · ${r.parcel.weightKg} ${t('batches.kg')}`}
+                icon={incomplete.has(r.key) ? CircleAlert : Package}
+                title={r.recipient.fullName || t('batches.noName')}
+                value={
+                  incomplete.has(r.key)
+                    ? t('batches.rowIncomplete')
+                    : `${cityLabel(r.recipient.city, locale) || r.recipient.city} · ${r.parcel.weightKg} ${t('batches.kg')}`
+                }
                 onPress={() => {
                   setEditing(r);
                   setStep('row');
@@ -220,6 +247,20 @@ export function BatchNewScreen() {
             setStep('row');
           }}
         />
+        {incomplete.size > 0 ? (
+          <Text variant="label" style={{ color: colors.danger }}>
+            {t('batches.incompleteHint', { count: incomplete.size })}
+          </Text>
+        ) : null}
+        {rows.length < BATCH_MAX_ROWS ? (
+          <ExcelImport
+            free={BATCH_MAX_ROWS - rows.length}
+            onRows={(next) => {
+              addRows(next);
+              setResults([]);
+            }}
+          />
+        ) : null}
         <Text variant="label" tone="muted">
           {t('batches.limit', { max: BATCH_MAX_ROWS })}
         </Text>
@@ -237,13 +278,41 @@ export function BatchNewScreen() {
     );
     body = (
       <>
+        {rows.length > 1 && carriers.length > 0 ? (
+          <View style={styles.forAll}>
+            <Text variant="section" accessibilityRole="header">
+              {t('batches.tariffFor')}
+            </Text>
+            <View style={styles.chips} accessibilityRole="radiogroup">
+              {[null, ...carriers].map((c) => (
+                <Chip
+                  key={c?.code ?? 'auto'}
+                  variant="outline"
+                  label={c?.name ?? t('batches.autoCheapest')}
+                  selected={forAll === (c?.code ?? 'auto')}
+                  onPress={() => {
+                    haptics.select();
+                    setForAll(c?.code ?? 'auto');
+                    setChoices(choicesFor(results, c?.code ?? null));
+                  }}
+                />
+              ))}
+            </View>
+            <Text variant="label" tone="muted">
+              {t('batches.perRow')}
+            </Text>
+          </View>
+        ) : null}
         {rows.map((r, index) => (
           <ReviewRow
             key={r.key}
             row={r}
             result={results.find((x) => x.index === index)}
             choice={choices[index]}
-            onChoose={(id) => setChoices((c) => ({ ...c, [index]: id }))}
+            onChoose={(id) => {
+              setForAll(null);
+              setChoices((c) => ({ ...c, [index]: id }));
+            }}
             onEdit={() => {
               setEditing(r);
               setStep('row');
@@ -275,6 +344,93 @@ export function BatchNewScreen() {
     >
       {body}
     </StepLayout>
+  );
+}
+
+/** Получатели из Excel: шаблон — через «Поделиться», заполненный файл — из файлов телефона. */
+function ExcelImport({
+  free,
+  onRows,
+}: {
+  free: number;
+  onRows: (rows: Omit<BatchRow, 'key'>[]) => void;
+}) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const template = useShareExcelTemplate();
+  const parse = useParseExcel();
+  const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
+
+  const pick = async () => {
+    setNote(null);
+    const result = await DocumentPicker.getDocumentAsync({
+      type: XLSX_MIME,
+      copyToCacheDirectory: true,
+    });
+    const asset = result.canceled ? null : result.assets[0];
+    if (!asset) return;
+    if ((asset.size ?? 0) > MAX_EXCEL_BYTES) {
+      setNote({ text: t('batches.excelTooBig'), error: true });
+      haptics.error();
+      return;
+    }
+    try {
+      const rows = await parse.mutateAsync({ uri: asset.uri, name: asset.name });
+      if (rows.length === 0) {
+        setNote({ text: t('batches.excelEmpty'), error: true });
+        haptics.error();
+        return;
+      }
+      onRows(rows.slice(0, free));
+      haptics.success();
+      setNote(
+        rows.length > free
+          ? {
+              text: t('batches.excelTooMany', {
+                added: free,
+                total: rows.length,
+                max: BATCH_MAX_ROWS,
+              }),
+              error: true,
+            }
+          : { text: t('batches.excelAdded', { count: rows.length }), error: false },
+      );
+    } catch {
+      haptics.error();
+    }
+  };
+
+  return (
+    <View style={[styles.excel, { backgroundColor: colors.background }]}>
+      <Text variant="bodyStrong">{t('batches.excelTitle')}</Text>
+      <Text variant="label" tone="muted">
+        {t('batches.excelText')}
+      </Text>
+      <Button
+        variant="secondary"
+        icon={FileUp}
+        title={t('batches.excelPick')}
+        loading={parse.isPending}
+        onPress={() => void pick()}
+      />
+      <Button
+        variant="ghost"
+        icon={Share2}
+        title={t('batches.excelTemplate')}
+        loading={template.isPending}
+        onPress={() => template.mutate()}
+      />
+      {note ? (
+        <Text
+          variant="label"
+          accessibilityLiveRegion="polite"
+          style={{ color: note.error ? colors.danger : colors.text }}
+        >
+          {note.text}
+        </Text>
+      ) : null}
+      <RequestError error={parse.error ?? template.error} />
+    </View>
   );
 }
 
@@ -328,10 +484,15 @@ function ReviewRow({
   const locale = useLocale();
   const chosen = chosenQuote(result, choice);
   // Четыре самых дешёвых варианта — чипами; больше на телефоне не читается.
-  const options = [...(result?.quotes ?? [])]
+  const sorted = [...(result?.quotes ?? [])]
     .filter((q) => q.id != null)
-    .sort((a, b) => Number(a.price) - Number(b.price))
-    .slice(0, 4);
+    .sort((a, b) => Number(a.price) - Number(b.price));
+  const cheapest = sorted.slice(0, 4);
+  // Выбран перевозчик подороже («Тариф для всех») — его тариф всё равно видно.
+  const options =
+    chosen && !cheapest.some((q) => q.id === chosen.id)
+      ? [chosen, ...cheapest.slice(0, 3)]
+      : cheapest;
   return (
     <View style={[styles.card, { borderColor: colors.line }]}>
       <View style={styles.cardHead}>
@@ -356,7 +517,7 @@ function ReviewRow({
             <Chip
               key={q.id}
               variant="outline"
-              label={`${q.carrier_name} · ${formatMoney(q.price)}`}
+              label={`${tariffTitle(q)} · ${t('tariffs.days', { n: q.eta_days_max })} · ${formatMoney(q.price)}`}
               selected={chosen?.id === q.id}
               onPress={() => {
                 haptics.select();
@@ -500,6 +661,7 @@ function RowEditor({
 const styles = StyleSheet.create({
   footer: { paddingHorizontal: screenPadding, paddingBottom: spacing.xs },
   content: { gap: spacing.md },
+  excel: { borderRadius: radii.card, padding: spacing.md, gap: spacing.xs },
   card: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radii.card,
@@ -507,6 +669,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  forAll: { gap: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   pair: { flexDirection: 'row', gap: spacing.xs },
   flex: { flex: 1 },

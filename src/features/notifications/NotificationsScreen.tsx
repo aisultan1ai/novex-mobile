@@ -11,6 +11,7 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type RefreshControlProps,
 } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,7 +21,7 @@ import { orderHref } from '@/features/orders/orderActions';
 import { PushPrompt } from '@/features/push/PushPrompt';
 import { useOrders } from '@/features/orders/useOrders';
 import { useLocale } from '@/i18n/useLocale';
-import { formatDate, formatTime } from '@/lib/format';
+import { formatDate, formatTime, parseApiDate } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { useSessionStore } from '@/store/session';
 import {
@@ -33,9 +34,11 @@ import {
   Text,
   fonts,
   onDark,
+  screenPadding,
   spacing,
   useCollapsingTitle,
   useColors,
+  useRefreshControl,
   useScreenInsets,
   type ColorScheme,
 } from '@/ui';
@@ -81,12 +84,13 @@ export function NotificationsScreen() {
   const focused = useIsFocused();
   const header = useCollapsingTitle(t('tabs.notifications'), 90, safe.top);
   const list = useNotifications();
+  const refreshControl = useRefreshControl(list.refetch, { onBrand: true });
   const orders = useOrders().data?.items;
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
 
   const items = useMemo(() => list.data?.items ?? [], [list.data]);
-  const ready = signedIn && !list.isPending && !list.isError && items.length > 0;
+  const ready = signedIn && items.length > 0;
   const rows = useMemo(
     () => (ready ? flattenDays(groupByDay(items, locale, t)) : []),
     [ready, items, locale, t],
@@ -140,7 +144,7 @@ export function NotificationsScreen() {
         ))}
       </SkeletonGroup>
     );
-  } else if (list.isError) {
+  } else if (list.isError && !list.data) {
     body = <StateView kind="error" error={list.error} onRetry={() => void list.refetch()} />;
   } else if (items.length === 0) {
     body = (
@@ -155,17 +159,17 @@ export function NotificationsScreen() {
   const unread = list.data?.unread_count ?? 0;
 
   return (
-    <Screen withTabBar edges={[]} overlay={header.overlay}>
+    <Screen withTabBar padded={false} edges={[]} overlay={header.overlay}>
       {focused ? <StatusBar style={header.collapsed ? 'auto' : 'light'} /> : null}
       <NotificationsList
         rows={rows}
         renderItem={renderItem}
         onScroll={header.onScroll}
+        refreshControl={signedIn ? refreshControl : undefined}
         header={
           <View>
             <BrandTabHeader
               title={t('tabs.notifications')}
-              arcY={170}
               right={
                 signedIn && unread > 0 ? (
                   <Pressable
@@ -242,7 +246,7 @@ function groupByDay(
   const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const sections = new Map<string, { key: string; title: string; items: Notification[] }>();
   for (const n of [...items].sort((a, b) => b.created_at.localeCompare(a.created_at))) {
-    const d = new Date(n.created_at);
+    const d = parseApiDate(n.created_at);
     const key = dayKey(d);
     const title =
       key === dayKey(today)
@@ -275,11 +279,13 @@ function NotificationsList({
   renderItem,
   header,
   onScroll,
+  refreshControl,
 }: {
   rows: NotificationListItem[];
   renderItem: ListRenderItem<NotificationListItem>;
   header: ReactElement;
   onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  refreshControl?: ReactElement<RefreshControlProps>;
 }) {
   const insets = useScreenInsets();
   return (
@@ -290,8 +296,13 @@ function NotificationsList({
       getItemType={typeOf}
       ListHeaderComponent={header}
       onScroll={onScroll}
+      // Свой RefreshControl: у FlashList из коробки нет белого индикатора для синей шапки.
+      overrideProps={refreshControl ? { refreshControl } : undefined}
       scrollEventThrottle={16}
-      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.md }}
+      contentContainerStyle={{
+        paddingHorizontal: screenPadding,
+        paddingBottom: insets.bottom + spacing.md,
+      }}
       showsVerticalScrollIndicator={false}
     />
   );
