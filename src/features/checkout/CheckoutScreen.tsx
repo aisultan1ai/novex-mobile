@@ -10,7 +10,7 @@ import { useAddressBook, useProfile } from '@/features/profile/useProfile';
 import { useLocale } from '@/i18n/useLocale';
 import { cityLabel } from '@/lib/cities';
 import { formatDate, formatMoney } from '@/lib/format';
-import { onInvalidForm } from '@/lib/forms';
+import { hasShownErrors, onInvalidForm, passesValidation } from '@/lib/forms';
 import { haptics } from '@/lib/haptics';
 import { useAndroidBack } from '@/lib/useAndroidBack';
 import { describeStatus } from '@/lib/orderStatus';
@@ -40,7 +40,7 @@ import {
   initialSender,
   deliveryType,
   isCse,
-  partySchema,
+  routePartySchema,
   supportsPickup,
   toAmount,
   toShipmentDetails,
@@ -147,13 +147,13 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const sender = useForm<PartyFormValues>({
-    resolver: zodResolver(partySchema),
+    resolver: zodResolver(routePartySchema),
     defaultValues: saved
       ? restoreParty(saved.sender, initialSender(draft, profile).taxId)
       : initialSender(draft, profile),
   });
   const recipient = useForm<PartyFormValues>({
-    resolver: zodResolver(partySchema),
+    resolver: zodResolver(routePartySchema),
     defaultValues: saved
       ? restoreParty(saved.recipient, initialRecipient(draft).taxId)
       : initialRecipient(draft),
@@ -258,13 +258,13 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
 
   const next = async () => {
     if (step === 'sender') {
-      if (await sender.trigger()) go('recipient');
+      if (await passesValidation(sender)) go('recipient');
       else onInvalidForm();
     } else if (step === 'recipient') {
-      if (await recipient.trigger()) go('details');
+      if (await passesValidation(recipient)) go('details');
       else onInvalidForm();
     } else if (step === 'details') {
-      if (await details.trigger()) go('review');
+      if (await passesValidation(details)) go('review');
       else onInvalidForm();
     } else {
       if (!consent) {
@@ -292,6 +292,14 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
       }
     }
   };
+
+  // Поле с ошибкой может быть за краем экрана — причина видна и рядом с кнопкой.
+  const shownErrors = {
+    sender: hasShownErrors(sender.formState),
+    recipient: hasShownErrors(recipient.formState),
+    details: hasShownErrors(details.formState),
+    review: consentError,
+  }[step];
 
   const stepNames: Record<CheckoutStep, string> = {
     sender: t('checkout.steps.sender'),
@@ -324,6 +332,11 @@ function CheckoutFlow({ draft, onExit }: { draft: OrderDraft; onExit: () => void
                 </Text>
               </>
             ) : undefined
+          }
+          error={
+            shownErrors
+              ? t(step === 'review' ? 'validation.pdConsent' : 'validation.checkFields')
+              : undefined
           }
           progress={PROGRESS[step]}
           progressFrom={prevProgress}

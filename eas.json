@@ -17,6 +17,7 @@
       "env": {
         "APP_ENV": "staging",
         "EXPO_PUBLIC_APP_ENV": "staging",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
         "EXPO_PUBLIC_API_URL": "https://novex.kz/api/v1",
         "EXPO_PUBLIC_WEB_URL": "https://novex.kz"
       }

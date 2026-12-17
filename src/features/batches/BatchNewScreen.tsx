@@ -16,7 +16,7 @@ import { SIZE_PRESETS, type SizePreset } from '@/features/quote/quoteForm';
 import { useLocale } from '@/i18n/useLocale';
 import { cityLabel } from '@/lib/cities';
 import { formatMoney, formatPhone } from '@/lib/format';
-import { fieldError, onInvalidForm } from '@/lib/forms';
+import { fieldError, hasShownErrors, onInvalidForm, passesValidation } from '@/lib/forms';
 import { haptics } from '@/lib/haptics';
 import { useAndroidBack } from '@/lib/useAndroidBack';
 import { useSessionStore } from '@/store/session';
@@ -546,6 +546,7 @@ function RowEditor({
   onDelete?: () => void;
 }) {
   const { t } = useTranslation();
+  const colors = useColors();
   const recipient = useForm<PartyFormValues>({
     resolver: zodResolver(partySchema),
     defaultValues: row?.recipient ?? emptyParty(''),
@@ -553,12 +554,19 @@ function RowEditor({
   const parcel = useForm<ParcelValues>({
     resolver: zodResolver(parcelSchema),
     defaultValues: row?.parcel ?? emptyParcel(),
+    // Фокус — на первой ошибке экрана, а получатель выше посылки.
+    shouldFocusError: false,
   });
   const err = (name: keyof ParcelValues) => fieldError(t, parcel.formState.errors[name]);
 
   const save = async () => {
-    const [okRecipient, okParcel] = await Promise.all([recipient.trigger(), parcel.trigger()]);
+    const okRecipient = await passesValidation(recipient);
+    const okParcel = await passesValidation(parcel);
     if (!okRecipient || !okParcel) {
+      const wrong = (['weightKg', 'quantity', 'contents'] as const).find(
+        (name) => parcel.getFieldState(name).invalid,
+      );
+      if (okRecipient && wrong) parcel.setFocus(wrong);
       onInvalidForm();
       return;
     }
@@ -571,7 +579,16 @@ function RowEditor({
       subtitle={t('batches.newTitle')}
       current={2}
       onBack={onBack}
-      footer={<Button title={t('profile.save')} onPress={() => void save()} />}
+      footer={
+        <>
+          {hasShownErrors(recipient.formState) || hasShownErrors(parcel.formState) ? (
+            <Text variant="label" style={{ color: colors.danger }} accessibilityLiveRegion="polite">
+              {t('validation.checkFields')}
+            </Text>
+          ) : null}
+          <Button title={t('profile.save')} onPress={() => void save()} />
+        </>
+      }
     >
       <PartyStep form={recipient} addresses={addresses} cityLocked={false} showSaveToBook={false} />
 
@@ -607,6 +624,7 @@ function RowEditor({
           render={({ field }) => (
             <View style={styles.flex}>
               <TextField
+                ref={field.ref}
                 label={t('quote.weight')}
                 value={field.value}
                 onChangeText={field.onChange}
@@ -624,6 +642,7 @@ function RowEditor({
           render={({ field }) => (
             <View style={styles.flex}>
               <TextField
+                ref={field.ref}
                 label={t('quote.quantity')}
                 value={field.value}
                 onChangeText={field.onChange}
@@ -641,6 +660,7 @@ function RowEditor({
         name="contents"
         render={({ field }) => (
           <TextField
+            ref={field.ref}
             label={t('checkout.contents')}
             placeholder={t('checkout.contentsPlaceholder')}
             value={field.value}
@@ -659,7 +679,7 @@ function RowEditor({
 }
 
 const styles = StyleSheet.create({
-  footer: { paddingHorizontal: screenPadding, paddingBottom: spacing.xs },
+  footer: { paddingHorizontal: screenPadding, paddingBottom: spacing.xs, gap: spacing.xs },
   content: { gap: spacing.md },
   excel: { borderRadius: radii.card, padding: spacing.md, gap: spacing.xs },
   card: {

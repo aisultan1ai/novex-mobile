@@ -16,10 +16,9 @@ export const addressSchema = z.object({
   apartment: optional,
   entrance: optional,
   floor: optional,
-  postalCode: z
-    .string()
-    .trim()
-    .regex(/^(\d{6}|[a-zA-Z]\d{2}[a-zA-Z]\d[a-zA-Z]\d)?$/, 'validation.postalCode'),
+  // Поля индекса на экране нет: он приходит из адресной книги или вставленного адреса. Формат не
+  // проверяем (сайт и сервер тоже): ошибку в невидимом поле не увидеть и не исправить.
+  postalCode: z.string(),
 });
 
 export type AddressFormValues = z.infer<typeof addressSchema>;

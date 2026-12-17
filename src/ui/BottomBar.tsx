@@ -25,6 +25,8 @@ export interface BottomBarProps {
   total?: string;
   /** Под итогом: «было 4 890 ₸». */
   note?: ReactNode;
+  /** Почему кнопка не пустила дальше: «Проверьте поля, отмеченные красным». */
+  error?: string;
   /** Шаг оформления: 0.25 / 0.5 / 0.75. Без значения линии прогресса нет. */
   progress?: number;
   /** С какого значения анимировать линию при входе на экран (предыдущий шаг). */
@@ -40,6 +42,7 @@ export function BottomBar({
   totalLabel,
   total,
   note,
+  error,
   progress,
   progressFrom,
   cta,
@@ -56,6 +59,15 @@ export function BottomBar({
     >
       {progress !== undefined ? (
         <ProgressLine value={progress} from={progressFrom ?? progress} />
+      ) : null}
+      {error ? (
+        <Text
+          variant="label"
+          style={[styles.error, { color: colors.danger }]}
+          accessibilityLiveRegion="polite"
+        >
+          {error}
+        </Text>
       ) : null}
       <View style={styles.row}>
         <View
@@ -153,6 +165,7 @@ const styles = StyleSheet.create({
   bar: { borderRadius: 0, borderLeftWidth: 0, borderRightWidth: 0, borderBottomWidth: 0 },
   track: { height: 2 },
   fill: { height: 2 },
+  error: { paddingHorizontal: screenPadding, paddingTop: spacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

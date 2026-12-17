@@ -141,6 +141,61 @@ describe('оформление', () => {
     expect(screen.getByRole('header', { name: 'Отправитель' })).toBeTruthy();
   });
 
+  const bookEntry = {
+    id: 5,
+    label: 'Офис',
+    full_name: 'Анна Ким',
+    phone: '+77001234567',
+    tax_id: '123456789012',
+    country: 'KZ',
+    city: 'Алматы',
+    address_line1: 'ул. Абая, 2',
+    address_line2: null,
+    // Индекс другой страны: сайт такой принимает, а поля индекса в приложении нет.
+    postal_code: '50250',
+  };
+  const next = () =>
+    act(async () => fireEvent.press(screen.getByRole('button', { name: 'Далее' })));
+
+  it('адрес из книги с любым индексом не запирает шаг', async () => {
+    p.useAddressBook.mockReturnValue({ data: [bookEntry] } as never);
+    c.useDraft.mockReturnValue({ isPending: false, isError: false, data: draft('draft') } as never);
+    await renderRouter(routes, { initialUrl: '/checkout/7', wrapper });
+    await act(async () => fireEvent.press(screen.getByText('Офис')));
+    await next();
+    expect(await screen.findByRole('header', { name: 'Получатель' })).toBeTruthy();
+  });
+
+  it('город из расчёта, которого нет в списке приложения, не запирает шаг', async () => {
+    p.useAddressBook.mockReturnValue({ data: [bookEntry] } as never);
+    c.useDraft.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: { ...draft('draft'), from_city_snapshot: 'Посёлок Неизвестный' },
+    } as never);
+    await renderRouter(routes, { initialUrl: '/checkout/7', wrapper });
+    await act(async () => fireEvent.press(screen.getByText('Офис')));
+    await next();
+    expect(await screen.findByRole('header', { name: 'Получатель' })).toBeTruthy();
+  });
+
+  it('ошибка видна рядом с кнопкой и пропадает, когда поле исправили', async () => {
+    p.useAddressBook.mockReturnValue({ data: [{ ...bookEntry, phone: '+60123456789' }] } as never);
+    c.useDraft.mockReturnValue({ isPending: false, isError: false, data: draft('draft') } as never);
+    await renderRouter(routes, { initialUrl: '/checkout/7', wrapper });
+    await act(async () => fireEvent.press(screen.getByText('Офис')));
+    await next();
+    expect(await screen.findByText('Проверьте поля, отмеченные красным')).toBeTruthy();
+    expect(screen.getByText('Номер в формате +7 701 000 00 00')).toBeTruthy();
+
+    await act(async () =>
+      fireEvent.changeText(screen.getByDisplayValue('+60123456789'), '+7 701 123 45 67'),
+    );
+    expect(screen.queryByText('Проверьте поля, отмеченные красным')).toBeNull();
+    await next();
+    expect(await screen.findByRole('header', { name: 'Получатель' })).toBeTruthy();
+  });
+
   it('заказ, который ждёт оплаты, открывается сразу на оплате', async () => {
     c.useDraft.mockReturnValue({
       isPending: false,

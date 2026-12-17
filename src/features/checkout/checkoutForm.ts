@@ -30,6 +30,9 @@ export const partySchema = addressSchema.extend({
 
 export type PartyFormValues = z.infer<typeof partySchema>;
 
+/** Оформление: город пришёл из расчёта и не меняется — проверять его по списку приложения незачем. */
+export const routePartySchema = partySchema.extend({ city: z.string() });
+
 /** Клиент выбрал «Пункт CSE», но сам пункт ещё не отметил. */
 export const PVZ_PENDING = '?';
 

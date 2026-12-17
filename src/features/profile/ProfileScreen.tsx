@@ -231,13 +231,11 @@ export function ProfileScreen() {
                 onPress={() => router.push('/profile/contract')}
               />
             ) : null}
-            {isCompany ? (
-              <ListRow
-                icon={Layers}
-                title={t('profile.batches')}
-                onPress={() => router.push('/batches')}
-              />
-            ) : null}
+            <ListRow
+              icon={Layers}
+              title={t('profile.batches')}
+              onPress={() => router.push('/batches')}
+            />
             <ListRow
               icon={KeyRound}
               title={t('profile.password')}

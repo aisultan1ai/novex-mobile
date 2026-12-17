@@ -73,7 +73,13 @@ export function HomeHero({ onHeight }: { onHeight?: (height: number) => void }) 
     },
   ];
   if (signedIn) {
-    actions.push({ key: 'batch', icon: Layers, label: t('home.actionBatch'), href: '/batches' });
+    actions.push({
+      key: 'batch',
+      icon: Layers,
+      label: t('home.actionBatch'),
+      a11y: t('batches.title'),
+      href: '/batches',
+    });
   }
 
   const openShipment = (s: ActiveShipment) => {
